@@ -9,3 +9,21 @@
 #cs-floating-photo-dialog{position:fixed;inset:0;margin:auto;width:min(880px,94vw);max-height:90dvh;overflow:auto;border:1px solid #9bb9ff66;border-radius:22px;background:#0c172a;color:#eef5ff;padding:16px;box-shadow:0 20px 70px #000b}#cs-floating-photo-dialog::backdrop{background:#030916ce;backdrop-filter:blur(9px)}#cs-floating-photo-dialog[open]{animation:csGalleryOpen .24s ease-out}#cs-floating-photo-dialog .cs-fg-view{display:grid;gap:12px}#cs-floating-photo-dialog img{width:100%;max-height:65dvh;object-fit:contain}#cs-floating-photo-dialog button{justify-self:end;cursor:pointer;padding:8px 14px;color:#fff;background:#253d63;border:1px solid #91b5ee66;border-radius:10px}@keyframes csGalleryOpen{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 @media(max-width:600px){#gallery-list.cs-floating-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:16px 0 22px}#gallery-list .cs-fg-caption{padding:9px;font-size:.85rem}}
 @media(prefers-reduced-motion:reduce){#gallery-list .cs-fg-card,#cs-floating-photo-dialog[open]{animation:none!important}#gallery-list .cs-fg-photo img{transition:none!important}}
+
+/* Compact, continuously rotating photo wall */
+#gallery-list.cs-floating-gallery.cs-gallery-compact{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(10px,1.8vw,22px)!important;padding:16px 4px 22px!important;align-items:center!important;overflow:visible!important;}
+#gallery-list.cs-gallery-compact .cs-fg-card{animation:csCompactFloat var(--float-time,7s) ease-in-out var(--float-delay,0s) infinite;min-width:0;border-radius:14px!important;box-shadow:0 12px 26px #02081766;}
+#gallery-list.cs-gallery-compact .cs-fg-card[hidden]{display:none!important;}
+#gallery-list.cs-gallery-compact .cs-fg-photo{height:auto!important;min-height:0!important;aspect-ratio:4/3;display:block!important;}
+#gallery-list.cs-gallery-compact .cs-fg-photo img{width:100%!important;height:100%!important;aspect-ratio:4/3!important;object-fit:cover!important;transition:opacity .35s ease,transform .65s cubic-bezier(.2,.8,.2,1)!important;}
+#gallery-list.cs-gallery-compact .cs-fg-card.cs-fg-changing img{opacity:0!important;transform:scale(.94)!important;}
+#gallery-list.cs-gallery-compact .cs-fg-card:hover,#gallery-list.cs-gallery-compact .cs-fg-card:focus-within{animation-play-state:paused;}
+#cs-gallery-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px;}
+#cs-gallery-controls button{min-height:40px;padding:8px 15px;border-radius:10px;cursor:pointer;}
+#cs-gallery-controls [aria-live]{min-width:100px;text-align:center;font-size:13px;opacity:.8;}
+#cs-floating-photo-dialog .cs-fg-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+#cs-floating-photo-dialog .cs-fg-actions button{min-height:40px;}
+@keyframes csCompactFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(.65deg)}}
+@media(max-width:850px){#gallery-list.cs-floating-gallery.cs-gallery-compact{grid-template-columns:repeat(3,minmax(0,1fr))!important;}}
+@media(max-width:560px){#gallery-list.cs-floating-gallery.cs-gallery-compact{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:12px 0 16px!important;}#gallery-list.cs-gallery-compact .cs-fg-card{border-radius:10px!important;}#cs-gallery-controls{gap:7px;}#cs-gallery-controls button{min-height:44px;}}
+@media(prefers-reduced-motion:reduce){#gallery-list.cs-gallery-compact .cs-fg-card{animation:none!important;}#gallery-list.cs-gallery-compact .cs-fg-photo img{transition:none!important;}}
