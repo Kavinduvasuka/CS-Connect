@@ -1,0 +1,162 @@
+/* CS Connect Global Responsive System */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+img, video, canvas {
+    max-width: 100%;
+}
+
+img, video {
+    height: auto;
+}
+
+@media (max-width: 1024px) {
+
+    .container, .wrap, .wrapper {
+        max-width: 100% !important;
+        min-width: 0;
+    }
+
+    .dashboard-grid, .editor-grid,
+    .stats-grid, .cards-grid {
+        grid-template-columns:
+            repeat(auto-fit, minmax(min(240px,100%),1fr))
+            !important;
+    }
+}
+
+@media (max-width: 768px) {
+
+    html, body {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        overflow-x: clip;
+    }
+
+    main, section, article, aside,
+    .tile, .card, .panel {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .wrap, .container {
+        width: 100% !important;
+        padding-inline: 14px !important;
+    }
+
+    .mast-inner, .mast-actions,
+    .header-inner, .navbar,
+    .row-actions, .savebar {
+        flex-wrap: wrap !important;
+        gap: 10px;
+    }
+
+    .editor-grid:not([hidden]),
+    .dashboard-grid:not([hidden]),
+    .portal-grid:not([hidden]),
+    .form-grid:not([hidden]) {
+        grid-template-columns: minmax(0,1fr) !important;
+    }
+
+    .sidebar {
+        position: relative !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    .main-content, .dashboard-content,
+    .portal-content {
+        margin-left: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .hero h1 {
+        font-size: clamp(28px,7vw,48px) !important;
+        line-height: 1.15 !important;
+    }
+
+    .hero {
+        min-width: 0;
+    }
+
+    .event-grid, .gallery-grid,
+    .board-grid, .cs-archive-grid {
+        grid-template-columns:
+            repeat(auto-fit,minmax(min(145px,100%),1fr))
+            !important;
+        gap: 12px !important;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    select, textarea {
+        max-width: 100%;
+        min-width: 0;
+        font-size: 16px !important;
+    }
+
+    button, .btn {
+        min-height: 44px;
+        max-width: 100%;
+        touch-action: manipulation;
+    }
+
+    table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    dialog {
+        width: calc(100% - 24px) !important;
+        max-width: 600px !important;
+        max-height: 90dvh !important;
+        overflow-y: auto !important;
+    }
+
+    .cs-event-popup-inner {
+        width: 100%;
+        padding: 14px !important;
+    }
+
+    .cs-event-stage img {
+        max-height: 50dvh;
+        object-fit: contain;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+
+    h1 {
+        font-size: clamp(24px,7vw,34px);
+    }
+
+    .tile, .panel {
+        padding: 14px;
+    }
+
+    .stats-grid, .form-grid {
+        grid-template-columns: minmax(0,1fr) !important;
+    }
+
+    .savebar .btn {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,0 +1,1 @@
+window.CSConfig = Object.freeze({"url": "https://jndhthukkuavnpzwwkzt.supabase.co", "key": "sb_publishable_tCOfH-axTs9rY6W5aponPA_uTtEMM3n"});

@@ -1,0 +1,10 @@
+/* Official society branding */
+.cs-official-logo{display:block;object-fit:contain;height:auto;max-width:100%;flex-shrink:1;}
+.cs-logo-horizontal{width:210px;max-height:64px;}
+.cs-logo-stacked{width:240px;max-height:140px;margin-inline:auto;}
+.cs-branded{min-width:0;}
+.portal-sidebar .cs-logo-horizontal,#portalSidebar .cs-logo-horizontal{width:190px;max-width:100%;}
+.cs-brand-fallback{padding:18px 12px;display:flex;justify-content:center;}
+.cs-branded-core{transform:none;}
+.cs-hero-logo{display:block;width:65%;height:auto;max-height:75%;object-fit:contain;margin:auto;}
+@media(max-width:620px){.header .cs-logo-horizontal{width:165px;}.cs-logo-stacked{width:200px;}}

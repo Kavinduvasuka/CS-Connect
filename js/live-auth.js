@@ -1,0 +1,1507 @@
+import { showRegistrationSuccess } from './cs-modern-ui.js';
+import { mountArtwork } from './artwork72.js';
+import { addV51 } from './v51.js';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
+const db=createClient(CSConfig.url,CSConfig.key,{auth:{storageKey:'cs-live-auth-v1'}});
+const root=document.querySelector('#live-root');
+const roles={'super_admin':'admin/super-admin.html','president':'portals/leadership.html','vice-president':'portals/leadership.html','secretary':'portals/secretary.html','assistant-secretary':'portals/secretary.html','treasurer':'portals/finance.html','assistant-treasurer':'portals/finance.html','marketing':'portals/marketing.html','social-media':'portals/social-media.html','designer':'portals/designer.html','event-head':'portals/event-management.html','public_page_controller':'admin/public-content.html','member':'portals/member.html'};
+const mode=root.dataset.mode;
+const el=(tag,text,parent=root)=>{const n=document.createElement(tag);n.textContent=text||'';parent.append(n);return n};
+const btn=(text,fn,parent=root)=>{const n=el('button',text,parent);n.type='button';n.onclick=async()=>{n.disabled=true;try{await fn()}catch(e){status(e.message)}finally{n.disabled=false}};return n};
+const status=(s)=>{let n=document.querySelector('#live-status');if(!n){n=document.createElement('p');n.id='live-status';n.setAttribute('role','status');root.before(n)}n.textContent=friendly55(s)};
+const go=(path)=>location.replace(new URL(path,document.baseURI));
+async function checked(p){const {data,error}=await p;if(error)throw new Error(error.message);return data}
+async function passwordGate(){const {data}=await db.auth.getUser();if(!data.user?.app_metadata?.cs_must_change_password)return true;root.replaceChildren();el('h2','Change your temporary password');form([['password','New password','password'],['confirm','Confirm password','password']],'Save password',async v=>{if(v.password.length<8||v.password!==v.confirm)throw Error('Use at least 8 characters and matching passwords');const x=await adminInvoke56({body:{action:'complete_password',password:v.password}});if(!x.ok)throw Error(x.error);await db.auth.signOut({scope:'local'});go('login.html')});return false}
+async function profile(){const {data,error}=await db.auth.getUser();if(error||!data.user)return null;return await checked(db.from('profiles').select('id,full_name,role,status,university_id').eq('id',data.user.id).single())}
+function form(fields,label,fn){const f=el('form','');for(const [name,title,type] of fields){const l=el('label',title,f);const i=el('input','',l);i.name=name;i.type=type||'text';i.required=true;if(type==='password' && mode==='register')i.minLength=8;}const b=el('button',label,f);b.type='submit';f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await fn(Object.fromEntries(new FormData(f)))}catch(e){status(e.message)}finally{b.disabled=false}};return f}
+async function login(){el('h1','Sign in');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{await checked(db.auth.signInWithPassword(v));await route()});const a=el('a','Register as a general member');a.href='register.html';}
+async function route(){if(!await passwordGate())return;const p=await profile();if(!p){status('Sign in first.');return}if(p.status!=='active'){status('Account status: '+p.status+'. Contact the Secretary.');await db.auth.signOut();return}if(!roles[p.role])throw Error('No assigned portal');go(roles[p.role])}
+function registration(){el('h1','Request membership');form([['full_name','Full name'],['university_id','University ID'],['email','Email','email'],['password','Password (at least 8 characters)','password']],'Register',async v=>{if(!v.full_name.trim()||!v.university_id.trim())throw Error('Enter a name and University ID');await checked(db.auth.signUp({email:v.email,password:v.password,options:{data:{full_name:v.full_name.trim(),university_id:v.university_id.trim()},emailRedirectTo:new URL('login.html',document.baseURI).href}}));await db.auth.signOut();showRegistrationSuccess(root);});}
+function panel(title){const s=el('section','');el('h2',title,s);return s}
+async function list(table,columns,section){try{const rows=await checked(db.from(table).select(columns).limit(100));if(!rows.length)el('p','No accessible records yet.',section);for(const r of rows){const card=el('article','',section);for(const [k,v] of Object.entries(r))if(v!==null)el('div',k.replaceAll('_',' ')+': '+String(v),card)}}catch(e){el('p',e.message,section)}}
+async function members(p,group=null){const s=panel('Account management');const rows=await checked(db.from('profiles').select('id,full_name,university_id,role,status').order('full_name'));for(const r of rows.filter(r=>!group||(r.role!=='super_admin'&&(group==='member'?r.role==='member':r.role!=='member')))){const a=el('article','',s);el('h3',r.full_name,a);el('p',[r.university_id,r.role,r.status].filter(Boolean).join(' | '),a);if(r.role==='super_admin')continue;if(p.role==='super_admin'){const sel=el('select','',a);for(const k of Object.keys(roles).filter(k=>k!=='super_admin')){const o=el('option',k==='public_page_controller'?'Public Page Controller':k,sel);o.value=k;o.selected=k===r.role}const st=el('select','',a);for(const k of ['pending','active','rejected','suspended']){const o=el('option',k,st);o.value=k;o.selected=k===r.status}btn('Save account',async()=>{await checked(db.from('profiles').update({role:sel.value,status:st.value}).eq('id',r.id).select('id').single());location.reload()},a)}else if(r.role==='member'&&r.status==='pending'){for(const st of ['active','rejected'])btn(st==='active'?'Approve':'Reject',async()=>{await checked(db.from('profiles').update({status:st}).eq('id',r.id).select('id').single());location.reload()},a)}}}
+async function dashboard(){const identity=await profile();const requested=new URLSearchParams(location.search).get('as');const acting=identity?.role==='super_admin'&&requested&&requested!=='super_admin'&&roles[requested]===mode;const p=acting?{...identity,role:requested,adminView:true}:identity;if(!p||p.status!=='active'){go('login.html');return}const expected=roles[p.role];if(!expected||mode!==expected){go(expected||'login.html');return}el('h1',p.role.replaceAll('-',' ').replaceAll('_',' ').toUpperCase());el('p','Welcome, '+p.full_name);const logoutBar=el('div','');logoutBar.id='cs-v52-logout';logoutBar.style.cssText='position:sticky;top:0;z-index:100;display:flex;justify-content:flex-end;padding:10px;background:#0b1423;border-radius:10px;margin:10px 0';const logoutButton=btn('Log out',async()=>{if(!confirm('Log out of CS Connect?'))return;await checked(db.auth.signOut({scope:'local'}));go('login.html')},logoutBar);logoutButton.style.cssText='background:#b91c1c;color:white;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer';if(identity.role==='super_admin'){if(acting){el('p','SUPER ADMIN WORKSPACE | '+requested+' | Actions use your own account');await checked(db.rpc('cs_log_admin_view',{p_role:requested}));btn('Return to Super Admin',()=>go(roles.super_admin));}else{await admin52(identity);}}el('p','CS Connect V5.2 | Live workspace');if(['super_admin','secretary','assistant-secretary'].includes(p.role)&&!acting)await members(p);if(['super_admin','president','vice-president','event-head','marketing','member'].includes(p.role))await list('events','title,starts_at,category',panel('Events'));if(['super_admin','president','treasurer','assistant-treasurer','member'].includes(p.role)){const s=panel('Society balance');const rows=await checked(db.from('finance_settings').select('visible,approved_balance'));if(!rows.length)el('p','Balance not published.',s);else{let shown=p.role!=='member';const t=el('p',shown?'LKR '+rows[0].approved_balance:'Hidden',s);if(p.role==='member')btn('Show / hide balance',()=>{shown=!shown;t.textContent=shown?'LKR '+rows[0].approved_balance:'Hidden'},s);else btn(rows[0].visible?'Hide from members':'Publish to members',async()=>{await checked(db.from('finance_settings').update({visible:!rows[0].visible}).eq('id',1).select('id').single());location.reload()},s)}}await list('notices','title,body,created_at',panel('Notices'));await list('notifications','title,body,created_at',panel('Notifications'));if(p.role==='super_admin'){await list('audit_logs','action,target,created_at',panel('Audit logs'));await list('website_inquiries','name,email,phone,message,status',panel('Website inquiries'))}await v5Dashboard(p);try{await addV51(db,p,root)}catch(e){status(e.message)}}
+
+async function admin52(identity,group=null){
+ const s=panel('Super Admin control center');
+ if(!group){const select=el('select','',s);select.setAttribute('aria-label','Select role workspace');
+ for(const k of Object.keys(roles).filter(k=>k!=='super_admin')){const o=el('option',k==='public_page_controller'?'Public Page Controller':k.replaceAll('-',' '),select);o.value=k}
+ btn('Enter selected role dashboard',()=>go(roles[select.value]+'?as='+encodeURIComponent(select.value)),s);
+ el('p','Your Super Admin account stays signed in. Independent approvals require the actual reviewer.',s);}
+ const a=el('article','',s);el('h3',group==='member'?'Add general member':group==='executive'?'Add executive member':'Add executive or general member',a);
+ const f=el('form','',a);const input=(n,label,type='text',required=true)=>{const l=el('label',label,f);const i=el('input','',l);i.name=n;i.type=type;i.required=required;return i};
+ input('full_name','Full name');input('university_id','University ID','text',false);input('email','Verified email','email');const pw=input('password','Initial password (8 characters minimum)','password');pw.minLength=8;pw.maxLength=128;pw.autocomplete='new-password';
+ const label=el('label','Role',f);const rs=el('select','',label);rs.name='role';for(const k of Object.keys(roles).filter(k=>k!=='super_admin'&&(!group||(group==='member'?k==='member':k!=='member')))){const o=el('option',k==='public_page_controller'?'Public Page Controller':k,rs);o.value=k}rs.value=group==='executive'?'president':'member';const verify=el('label','I verified ownership of this email and am authorized to create this account.',f);const agree=el('input','',verify);agree.type='checkbox';agree.required=true;
+ const submit=el('button','Create active account',f);submit.type='submit';f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const x=await adminInvoke56({body:{action:'create',...Object.fromEntries(new FormData(f))}});if(x.error)throw Error(x.error);f.reset();status('Account created. '+(x.audit_logged?'Audit recorded.':'Audit write not confirmed.'));location.reload()}catch(e){status(e.message)}finally{pw.value='';submit.disabled=false}};
+ const m=el('article','',s);el('h3','Manage member details and passwords',m);const rows=await checked(db.from('profiles').select('id,full_name,university_id,role,status').order('full_name'));const targets=el('select','',m);for(const r of rows.filter(r=>r.role!=='super_admin'&&(!group||(group==='member'?r.role==='member':r.role!=='member')))){const o=el('option',r.full_name+' | '+r.role+' | '+r.status,targets);o.value=r.id}
+ btn('Edit member details',async()=>{const r=rows.find(r=>r.id===targets.value);if(!r)throw Error('Select a member');const name=prompt('Full name',r.full_name);if(name===null)return;const uid=prompt('University ID',r.university_id||'');if(uid===null)return;await checked(db.from('profiles').update({full_name:name.trim(),university_id:uid.trim().toUpperCase()||null}).eq('id',r.id).select('id').single());location.reload()},m);
+ const l=el('label','New member password',m);const reset=el('input','',l);reset.type='password';reset.autocomplete='new-password';reset.minLength=8;reset.maxLength=128;
+ btn('Reset selected member password',async()=>{if(!targets.value||reset.value.length<8)throw Error('Select a member and enter at least 8 characters');if(!confirm('Reset this member password?'))return;try{const x=await adminInvoke56({body:{action:'reset',id:targets.value,password:reset.value}});if(x.error)throw Error(x.error);status('Password reset. '+(x.audit_logged?'Audit recorded.':'Audit write not confirmed.'))}finally{reset.value=''}},m);
+ btn('Delete selected account',async()=>{if(!targets.value||!confirm('Permanently delete selected account?'))return;const x=await adminInvoke56({body:{action:'delete',id:targets.value}});if(!x.ok)throw Error(x.error);location.reload()},m);
+ if(group){await members(identity,group)}else el('p','Super Admin is protected. Suspension preserves records.',s);
+}
+
+
+// V5 modules: server RLS is the authorization boundary; UI permissions are convenience only.
+const L=['president','vice-president'], F=['treasurer','assistant-treasurer'], S=['secretary','assistant-secretary'], M=['marketing'], E=['event-head'], P=['social-media'], D=['designer'], R=[];
+const B=[...L,...F,...S,...M,...E,...P,...D];
+const has=(p,r)=>p.role==='super_admin'||r.includes(p.role);
+const field=(n,type='text',required=false,opts=null)=>({n,type,required,opts});
+const textf=(n,req=false)=>field(n,'text',req),longf=n=>field(n,'textarea'),num=n=>field(n,'number'),date=n=>field(n,'date'),dt=n=>field(n,'datetime-local'),flag=n=>field(n,'checkbox'),sel=(n,opts)=>field(n,'select',true,opts),fk=(n,table)=>field(n,'foreign',false,table);
+const title=textf('title',true), details=longf('details'), event=fk('event_id','events'), deadline=dt('deadline'), pending=sel('status',['pending','in_progress','completed']);
+const modules=[
+ ['job_cards','Executive job cards',[...B],[...L],[title,details,fk('assignee','profiles'),deadline,sel('priority',['low','normal','high','urgent']),pending,longf('progress_note')]],
+ ['events','Event calendar',[...L,...E,...M,'member'],['president',...E],[title,longf('description'),textf('category',true),dt('starts_at'),dt('ends_at'),flag('published')]],
+ ['transactions','Income and expenses',[...L,...F,...R],['president',...F],[title,sel('kind',['income','expense']),field('amount','number',true),flag('major_expense'),event,textf('receipt_path'),sel('status',['pending','approved','rejected'])]],
+ ['budgets','Event budgets',[...L,...F],['president',...F],[title,field('amount','number',true),event]],
+ ['expense_approvals','Expense approval history',[...L,...F,...R],[],[]],
+ ['important_dates','Marketing / Poya calendar',B,[...L,...M],[title,date('day'),details]],
+ ['sponsors','Sponsor commitments',[...L,...M],[...L,...M],[title,textf('contact'),longf('agreement'),longf('deliverables'),date('follow_up'),sel('status',['pending','confirmed','completed'])]],
+ ['campaigns','Campaign planning',[...L,...M],[...L,...M],[title,event,longf('plan'),date('deadline'),num('reach'),num('registrations'),sel('status',['planned','active','completed'])]],
+ ['marketing_assignments','Design Tasks',[...L,...M,...D,...P],M,[title,longf('instructions'),fk('assignee','profiles'),event,deadline,textf('design_type'),textf('dimensions'),longf('references_text'),dt('publish_at'),sel('status',['pending','in_progress','submitted','approved','revision_required','rejected']),longf('submission')]],
+ ['social_posts','Content schedule and approvals',[...L,...M,...P,...R],[...M,...P],[title,sel('platform',['instagram','facebook','tiktok','whatsapp']),longf('caption'),event,textf('media_path'),dt('scheduled_at'),sel('status',['draft','submitted','approved','failed'])]],
+ ['post_approvals','Post approval history',[...L,...M,...P,...R],[],[]],
+ ['social_analytics','Manual engagement analytics',[...L,...M,...P],[...L,...M,...P],[title,sel('platform',['instagram','facebook','tiktok','whatsapp']),date('report_date'),num('likes'),num('comments'),num('followers'),num('views'),num('reach')]],
+ ['event_proposals','Event proposals',[...L,...E],[...L,...E],[title,longf('objectives'),date('proposed_date'),num('estimated_budget'),longf('resources'),sel('status',['draft','submitted','approved','rejected'])]],
+ ['event_committees','Event committees',[...L,...E],[...L,...E],[title,event,fk('member_id','profiles'),textf('responsibility')]],
+ ['event_tasks','Event tasks',[...B,'member'],[...L,...E],[title,event,fk('assignee','profiles'),details,deadline,sel('priority',['low','normal','high','urgent']),pending,longf('progress_note')]],
+ ['event_milestones','Milestones',[...L,...E],[...L,...E],[title,event,date('deadline'),pending]],
+ ['event_resources','Event logistics',[...L,...E],[...L,...E],[title,event,num('quantity'),num('cost'),details,pending]],
+ ['event_feedback','Post-event feedback records',[...L,...E],[...L,...E],[title,event,num('rating'),details]],
+ ['event_participants','Event participants',[...L,...E,'member'],['president',...E],[event,fk('member_id','profiles')]],
+ ['attendance_sessions','Attendance sessions',[...L,...S],S,[title,event,dt('starts_at'),flag('closed')]],
+ ['attendance_records','Attendance records',[...L,...S,'member'],S,[fk('session_id','attendance_sessions'),fk('member_id','profiles'),sel('status',['present','absent','late','excused'])]],
+ ['meeting_minutes','Meeting minutes',[...L,...S],[...L,...S],[title,date('meeting_date'),longf('attendees'),longf('decisions'),longf('actions')]],
+ ['documents','Shared document links',B,[...L,...S],[title,event,textf('document_url'),details]],
+ ['email_templates','Email templates',[...L,...S],[...L,...S],[title,textf('subject',true),longf('body')]],
+ ['notices','Notice board',[...B,'member'],B,[title,longf('body'),sel('audience',['executives','all'])]],
+ ['messages','Executive chat',B,B,[field('body','textarea',true)]],
+ ['website_content','Website content records',[...L,...S],['president','secretary'],[textf('slug',true),field('content','json',true),flag('published')]],
+ ['website_inquiries','Public inquiries',[...L,'secretary'],[],[]],
+ ['board_terms','Board terms',B,['president'],[title,date('starts_on'),date('ends_on')]],
+ ['ai_caption_history','AI caption history',[...M,...P],[],[]],
+ ['audit_logs','System audit',[],[],[]]
+];
+const nice=s=>s.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase());
+const scalar=v=>v===null||v===undefined?'':typeof v==='object'?JSON.stringify(v):String(v);
+const dateLocal=v=>{if(!v)return '';const d=new Date(v);return isNaN(d)?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+async function foreignOptions(table){const label=table==='profiles'?'full_name':'title';return checked(db.from(table).select('id,'+label).limit(500).order(label))}
+function downloadCSV(table,rows){if(!rows.length){status('No records to export');return}const keys=Object.keys(rows[0]);const esc=v=>'"'+scalar(v).replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';const a=document.createElement('a');const url=URL.createObjectURL(new Blob(['\ufeff'+[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n')],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=table+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function recordForm(parent,fields,row,onSave){const f=el('form','',parent);el('h3',row?'Edit record':'Create record',f);const controls=[];for(const x of fields){const l=el('label',nice(x.n),f);const i=el(['textarea','json'].includes(x.type)?'textarea':['select','foreign'].includes(x.type)?'select':'input','',l);i.name=x.n;i.required=x.required;if(i.tagName==='INPUT'){i.type=x.type;if(x.type==='number'){i.step='any';i.min='0'}}if(x.type==='select'||x.type==='foreign'){if(x.type==='foreign'){const o=el('option','Select (optional)',i);o.value='';for(const r of await foreignOptions(x.opts)){const o=el('option',r.full_name||r.title,i);o.value=r.id}}else for(const a of x.opts){const o=el('option',nice(a),i);o.value=a}}if(x.type==='checkbox')i.checked=row?!!row[x.n]:x.n==='major_expense';else if(row)i.value=x.type==='datetime-local'?dateLocal(row[x.n]):scalar(row[x.n]);else if(x.n==='category')i.value='Other';else if(x.n==='priority')i.value='normal';else if(x.n==='audience')i.value='executives';controls.push([x,i])}const b=el('button','Save record',f);b.type='submit';f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const out={};for(const [x,i] of controls){let v=i.value;if(x.type==='checkbox')v=i.checked;else if(v===''){if(x.required)throw Error(nice(x.n)+' is required');if(['number','date','datetime-local','foreign'].includes(x.type))v=null;}else if(x.type==='number')v=Number(v);else if(x.type==='datetime-local')v=new Date(v).toISOString();else if(x.type==='json')v=JSON.parse(v);out[x.n]=v;}await onSave(out)}catch(e){status(e.message)}finally{b.disabled=false}};return f}
+async function reviewButtons(p,table,row,card,refresh){if(p.adminView)return;const expense=table==='transactions';const permitted=expense?['president']:['marketing','president'];if(!permitted.includes(p.role))return;if(expense?(row.kind!=='expense'||!row.major_expense||row.status!=='pending'):row.status!=='submitted')return;const target=expense?'expense_approvals':'post_approvals', key=expense?'transaction_id':'post_id';const exists=await checked(db.from(target).select('id').eq(key,row.id).eq('reviewer_role',p.role));if(exists.length){el('p','Your role has already reviewed this record.',card);return}for(const decision of ['approved','rejected'])btn(nice(decision),async()=>{const comments=prompt('Review comments (optional)','');if(comments===null)return;await checked(db.from(target).insert({[key]:row.id,reviewer_role:p.role,decision,comments}));await refresh()},card)}
+// CS Connect V5.5 presentation layer
+function icon55(name){const n=name.toLowerCase();return n.includes('dashboard')?'⌂':/member|account|committee|participant/.test(n)?'♙':/finance|balance|expense|budget/.test(n)?'â—ˆ':/event|calendar|schedule|date/.test(n)?'▦':/notification|notice/.test(n)?'◉':/chat|email|inquir/.test(n)?'✉':/design|artwork|caption/.test(n)?'✧':/approval|attendance|task|job/.test(n)?'✓':'◇'}
+function singular55(table,label){return ({job_cards:'task',events:'event',transactions:'transaction',budgets:'budget',marketing_assignments:'assignment',social_posts:'post',event_proposals:'proposal',event_tasks:'task',notices:'announcement',messages:'message',attendance_sessions:'attendance session',documents:'document',sponsors:'sponsor',campaigns:'campaign',meeting_minutes:'meeting record'})[table]||'item'}
+function format55(k,v){if(typeof v==='boolean')return v?'Yes':'No';if(/(^|_)(amount|cost|budget)$/.test(k)&&typeof v==='number')return new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(v);if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}(T|$)/.test(v)&&!isNaN(Date.parse(v)))return new Date(v).toLocaleString('en-GB',v.length===10?{dateStyle:'medium'}:{dateStyle:'medium',timeStyle:'short'});return scalar(v)}
+function friendly55(message){const m=String(message||'');if(/row.level security|permission denied|42501/i.test(m))return 'Your account does not have permission for this action.';if(/duplicate key|unique constraint/i.test(m))return 'An item with these details already exists.';if(/failed to fetch|networkerror/i.test(m))return 'Connection interrupted. Please try again.';return m}
+async function v5Module(p,def,host){const [table,label,read,write,fields]=def;host.replaceChildren();const head=el('div','',host);head.className='cs55-module-head';el('h2',label,head);el('p','Manage your '+label.toLowerCase()+' in one place.',head);const editor=el('div','',host),records=el('div','',host);let rows=[];const refresh=async()=>{editor.replaceChildren();records.replaceChildren();try{rows=await checked(db.from(table).select('*').order('created_at',{ascending:false}).limit(500));if(table==='events'&&p.role==='member')rows=rows.filter(r=>r.published&&new Date(r.ends_at||r.starts_at)>=new Date());const tools=el('div','',records);tools.className='cs55-toolbar';const search=el('input','',tools);search.type='search';search.placeholder='Search '+label.toLowerCase();search.setAttribute('aria-label','Search '+label);const count=el('span',rows.length+' items',tools);count.className='cs55-count';const filter=el('select','',tools);filter.setAttribute('aria-label','Filter by status');for(const k of ['All statuses',...new Set(rows.map(r=>r.status).filter(Boolean))]){const o=el('option',nice(k),filter);o.value=k}if(filter.options.length===1)filter.hidden=true;const cards=el('div','',records);cards.className='cs55-record-grid';const empty=el('p','No matching items.',records);empty.hidden=true;const apply=()=>{let n=0;for(const c of cards.children){c.hidden=!(c.textContent.toLowerCase().includes(search.value.toLowerCase())&&(filter.value==='All statuses'||c.dataset.status===filter.value));if(!c.hidden)n++}count.textContent=n+' items';empty.hidden=n!==0||rows.length===0};search.oninput=filter.onchange=apply;btn('Refresh',refresh,tools);if(fields.length&&(p.role==='super_admin'||write.includes(p.role)))btn('+ Add '+singular55(table,label),async()=>{editor.replaceChildren();await recordForm(editor,fields,null,async v=>{await checked(db.from(table).insert(v));await refresh()})},tools);for(const row of rows){const card=el('article','',cards);card.dataset.status=row.status||'';el('h3',row.title||row.full_name||row.slug||row.action||label,card);for(const [k,v] of Object.entries(row))if(v!==null&&v!==''&&!['id','title','created_by','updated_by'].includes(k)&&!/(^|_)id$/.test(k)&&!['assignee','reviewer','actor','recipient','target'].includes(k)){const line=el('div','',card);line.className='cs55-field';el('small',nice(k),line);const value=el('span',format55(k,v),line);if(k==='status')value.className='cs55-status';}if(has(p,write)&&fields.length&&table!=='messages')btn('Edit',async()=>{editor.replaceChildren();await recordForm(editor,fields,row,async v=>{await checked(db.from(table).update(v).eq('id',row.id).select('id').single());await refresh()});editor.scrollIntoView({behavior:'smooth'})},card);if(table==='marketing_assignments'&&[...D,...P].includes(p.role)&&row.assignee===p.id&&['pending','in_progress','revision_required'].includes(row.status))btn('Submit work',async()=>{const v=prompt('Submission notes or link');if(v===null)return;await checked(db.from(table).update({submission:v,status:'submitted'}).eq('id',row.id).select('id').single());await refresh()},card);if(table==='social_posts')await reviewButtons(p,table,row,card,refresh);if(table==='website_inquiries'&&row.status==='new')btn('Mark resolved',async()=>{await checked(db.from(table).update({status:'resolved'}).eq('id',row.id).select('id').single());await refresh()},card);if(table==='email_templates')btn('Open email draft',()=>{window.open('https://mail.google.com/mail/?view=cm&fs=1&su='+encodeURIComponent(row.subject||'')+'&body='+encodeURIComponent(row.body||''),'_blank','noopener,noreferrer')},card)}if(!rows.length)el('p','Nothing here yet. New items will appear here.',records)}catch(e){el('p',friendly55(e.message),records)}};await refresh()}
+async function v5Dashboard(p){const s=panel('V5 workspace');const intro=el('p','Select a department module. Records are shared through Supabase. Use Refresh to retrieve updates.',s);const nav=el('div','',s);nav.className='v5-nav';const host=el('div','',s);host.className='v5-host';let current=null;const eligible=requiredModules56(p);for(const def of eligible)btn(def[1],async()=>{current=def;await v5Module(p,def,host)},nav);btn('Refresh selected module',async()=>{if(current)await v5Module(p,current,host)},nav);if(eligible.length){current=eligible[0];await v5Module(p,current,host)}if(has(p,B))db.channel('cs-v5-notifications').on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'recipient=eq.'+p.id},()=>status('New notification received. Refresh to view.')).subscribe();}
+
+
+// CS V5.3: original portal shell, live data only.
+function requiredModules56(p){
+ const common=['notices','messages'];
+ const lead=['job_cards','events','transactions','budgets','expense_approvals','important_dates','sponsors','campaigns','marketing_assignments','social_posts','post_approvals','social_analytics','event_proposals','event_committees','event_tasks','event_milestones','event_resources','event_feedback','event_participants','attendance_records','meeting_minutes','documents','email_templates','website_content','website_inquiries'];
+ const map={president:lead,'vice-president':lead,secretary:['attendance_sessions','attendance_records','meeting_minutes','documents','email_templates','website_inquiries'],'assistant-secretary':['attendance_sessions','attendance_records','meeting_minutes','documents','email_templates','website_inquiries'],treasurer:['transactions','budgets','expense_approvals'],'assistant-treasurer':['transactions','budgets','expense_approvals'],marketing:['important_dates','events','sponsors','campaigns','marketing_assignments','social_posts','post_approvals','social_analytics'],'social-media':['marketing_assignments','social_posts','post_approvals','social_analytics','ai_caption_history'],designer:['marketing_assignments'],'event-head':['events','event_proposals','event_committees','event_tasks','event_milestones','event_resources','event_feedback','event_participants','documents','attendance_records','budgets','transactions'],member:['events','event_tasks','event_participants','attendance_records','notices'],super_admin:['audit_logs','website_inquiries']};
+ const names=new Set([...(map[p.role]||[]),...(p.role==='member'||p.role==='super_admin'?[]:['job_cards',...common])]);
+ return modules.filter(m=>names.has(m[0])&&has(p,m[2]));
+}
+async function adminInvoke56(options){const {data,error}=await db.functions.invoke('cs-admin-v52',options);if(error){let message=error.message;try{const detail=await error.context.json();message=detail.error||message}catch(_){}throw Error(message)}return data}
+async function dashboard53(){
+ const identity=await profile();if(!identity||identity.status!=='active'){go('login.html');return}
+ const requested=new URLSearchParams(location.search).get('as');const acting=identity.role==='super_admin'&&requested!=='super_admin'&&roles[requested]===mode;
+ const p=acting?{...identity,role:requested,adminView:true}:identity;if(roles[p.role]!==mode){go(roles[p.role]||'login.html');return}
+ if(acting)await checked(db.rpc('cs_log_admin_view',{p_role:requested}));
+ const nav=document.querySelector('#portalNavigation'), title=document.querySelector('#pageTitle'), sidebar=document.querySelector('#portalSidebar'), menu=document.querySelector('#portalMenu');
+ const label=nice(p.role.replaceAll('-',' '));document.querySelector('#sidebarRole').textContent=label;document.querySelector('#sidebarAvatar').textContent=identity.full_name[0];document.querySelector('#topAvatar').textContent=identity.full_name[0];document.querySelector('.sidebar-profile small').textContent=identity.full_name;
+ const items=[];let busy=false;function add(name,fn){const b=el('button',name,nav);b.type='button';b.className='portal-nav';b.dataset.icon=csGlobalIcon(name);const item={name,fn,b};items.push(item);b.onclick=()=>open(item);return item}
+ async function open(item){if(busy)return;busy=true;try{items.forEach(x=>x.b.classList.toggle('active',x===item));title.textContent=item.name;root.replaceChildren();status('');sidebar.classList.remove('v53-open');menu.setAttribute('aria-expanded','false');await item.fn()}catch(e){status(e.message)}finally{busy=false}}
+ menu.onclick=()=>menu.setAttribute('aria-expanded',String(sidebar.classList.toggle('v53-open')));
+ function mod(key,label,writer,fields){const d=modules.find(x=>x[0]===key);if(!d)throw Error('Missing module '+key);add(label,()=>v5Module(p,[key,label,d[2],writer? [p.role]:[],fields||d[4]],el('div','')))}
+ const admin=p.role==='super_admin', leader=admin||L.includes(p.role), secretary=S.includes(p.role), finance=F.includes(p.role), eventHead=E.includes(p.role), exec=p.role!=='member';
+ add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
+ if(admin){add('Executive accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
+ if(leader&&!admin)add('Executive accounts',async()=>{
+ const f=form([['full_name','Full name'],['email','Email','email'],['university_id','University ID'],['password','Temporary password','password']],'Create executive account',async v=>{if(v.password.length<8)throw Error('Use at least 8 characters');const x=await adminInvoke56({body:{action:'create',...v,role:role.value}});if(!x.ok)throw Error(x.error);f.reset();await load();status('Account created. Share the temporary password privately. First login requires a new password.')});
+ const role=el('select','',f);for(const r of Object.keys(roles).filter(x=>!['super_admin','member'].includes(x))){const o=el('option',r==='public_page_controller'?'Public Page Controller':r,role);o.value=r}f.insertBefore(role,f.querySelector('button'));const list=el('section','');async function load(){list.replaceChildren();const x=await adminInvoke56({body:{action:'list'}});for(const r of x.members){const c=el('article','',list);el('p',r.full_name+' | '+r.role+' | '+r.status,c);el('p','University ID: '+(r.university_id||'Not assigned'),c);
+
+if(r.id!==identity.id && r.role!=='super_admin'){
+
+    btn('Edit account',async()=>{
+        const name=prompt('Full name',r.full_name);
+        if(name===null)return;
+
+        if(!name.trim())
+            throw Error('Full name is required.');
+
+        const designation=prompt(
+            'Designation:\n'+B.join('\n'),
+            r.role
+        );
+
+        if(designation===null)return;
+
+        if(!B.includes(designation.trim()))
+            throw Error('Invalid designation.');
+
+        const y=await adminInvoke56({
+            body:{
+                action:'edit',
+                id:r.id,
+                full_name:name.trim(),
+                role:designation.trim()
+            }
+        });
+
+        if(!y.ok)throw Error(y.error);
+
+        await load();
+        status('Account updated successfully.');
+    },c);
+
+    btn(r.status==='active'?'Suspend account':'Reactivate account',async()=>{
+
+        const action=r.status==='active'?'remove':'reactivate';
+
+        if(!confirm('Confirm '+action+' for '+r.full_name+'?'))
+            return;
+
+        const y=await adminInvoke56({
+            body:{action,id:r.id}
+        });
+
+        if(!y.ok)throw Error(y.error);
+
+        await load();
+        status('Account status updated.');
+    },c);
+
+    btn('Delete account',async()=>{
+
+        if(!confirm('Permanently delete '+r.full_name+'?'))
+            return;
+
+        const y=await adminInvoke56({
+            body:{
+                action:'delete',
+                id:r.id
+            }
+        });
+
+        if(!y.ok)throw Error(y.error);
+
+        await load();
+        status('Account deleted.');
+    },c);
+}}}await load();});
+ if(secretary&&!admin)add('Membership approvals',()=>members(p));
+ if(leader||finance||!exec)add('Society balance',async()=>{const r=await checked(db.from('finance_settings').select('visible,approved_balance').eq('id',1).maybeSingle());if(!r||(!exec&&!r.visible)){el('p','Balance is not published.');return}el('h2',new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(r.approved_balance));if(exec)btn(r.visible?'Hide from members':'Show to members',async()=>{await checked(db.from('finance_settings').update({visible:!r.visible}).eq('id',1).select('id').single());await open(items.find(x=>x.name==='Society balance'))})});
+ if(leader||eventHead||!exec)mod('events','Society events',leader||eventHead);
+ if(finance)add('AI Assistant',async()=>{
+
+    el('h2','CS Connect AI Assistant');
+
+    el('p','Intelligent Finance Workspace | Powered by Gemini');
+
+    const panel=el('section','');
+
+    const mode=el('select','',panel);
+
+    for(const [value,label] of [
+        ['actual','Actual Income & Expenses'],
+        ['budget','Estimated Budget Report']
+    ]){
+        const o=el('option',label,mode);
+        o.value=value;
+    }
+
+    const events=await checked(
+        db.from('events')
+        .select('id,title')
+        .order('title')
+    );
+
+    el('label','Select target account',panel);
+
+    const account=el('select','',panel);
+
+    const main=el('option','Main Society Account',account);
+    main.value='';
+
+    for(const event of events){
+        const o=el('option',event.title,account);
+        o.value=event.id;
+    }
+
+    el('label','Tell AI what to update',panel);
+
+    const prompt=el('textarea','',panel);
+
+    prompt.rows=6;
+    prompt.maxLength=4000;
+
+    prompt.placeholder=
+        'Example: Food sales income 50000. Ingredients expense 25000. Packaging expense 5000.';
+
+    prompt.style.width='100%';
+
+    const preview=el('section','');
+
+    const generate=el('button','Analyze with AI',panel);
+
+    generate.type='button';
+
+    function clearPreview(){
+        preview.replaceChildren();
+    }
+
+    mode.onchange=()=>{
+        main.disabled=mode.value==='budget';
+
+        if(main.disabled&&!account.value&&events.length)
+            account.value=events[0].id;
+
+        clearPreview();
+    };
+
+    account.onchange=clearPreview;
+    prompt.oninput=clearPreview;
+
+    generate.onclick=async()=>{
+
+        if(!prompt.value.trim()){
+            status('Enter your finance instruction.');
+            return;
+        }
+
+        if(mode.value==='budget'&&!account.value){
+            status('Select an event for the budget report.');
+            return;
+        }
+
+        generate.disabled=true;
+        generate.textContent='Analyzing with Gemini...';
+
+        prompt.disabled=true;
+        mode.disabled=true;
+        account.disabled=true;
+
+        preview.replaceChildren();
+
+        try{
+
+            const target=account.value||null;
+            const targetName=
+                account.options[account.selectedIndex].text;
+
+            const budget=mode.value==='budget';
+
+            const x=await checked(
+                db.functions.invoke('cs-assistant',{
+                    body:{prompt:prompt.value.trim()}
+                })
+            );
+
+            if(x.error)throw Error(x.error);
+
+            if(!x.records?.length){
+
+                el('h3','More information required',preview);
+
+                el('p',x.question||
+                    'Please provide amounts and descriptions.',
+                    preview);
+
+                return;
+            }
+
+            const records=x.records.map(r=>({
+                id:crypto.randomUUID(),
+                title:r.title,
+                kind:r.kind,
+                amount:Number(r.amount),
+                event_id:target
+            }));
+
+            const income=records
+                .filter(r=>r.kind==='income')
+                .reduce((s,r)=>s+r.amount,0);
+
+            const expenses=records
+                .filter(r=>r.kind==='expense')
+                .reduce((s,r)=>s+r.amount,0);
+
+            const money=n=>new Intl.NumberFormat('en-LK',{
+                style:'currency',
+                currency:'LKR'
+            }).format(n);
+
+            el('h2','AI Proposed Update',preview);
+
+            el('h3',targetName,preview);
+
+            el('p',budget
+                ?'Estimated Budget Report'
+                :'Actual Financial Records',preview);
+
+            for(const record of records){
+
+                const card=el('article','',preview);
+
+                el('h3',record.title,card);
+
+                const amount=el('strong',
+                    record.kind.toUpperCase()+
+                    ' | '+money(record.amount),
+                    card
+                );
+
+                amount.style.color=
+                    record.kind==='income'
+                    ?'#22c55e':'#ef4444';
+            }
+
+            el('p','Total Income: '+money(income),preview);
+
+            el('p','Total Expenses: '+money(expenses),preview);
+
+            el('h3','Net Amount: '+
+                money(income-expenses),preview);
+
+            el('p',budget
+                ?'This will not affect the Main Society Balance.'
+                :'This will affect the Main Society Balance.',
+                preview
+            );
+
+            el('p','Review all records before confirming.',
+                preview);
+
+            const cancel=el('button','Cancel',preview);
+            const save=el('button','Confirm & Save',preview);
+
+            cancel.type='button';
+            save.type='button';
+
+            cancel.onclick=()=>preview.replaceChildren();
+
+            save.onclick=async()=>{
+
+                save.disabled=true;
+                cancel.disabled=true;
+                generate.disabled=true;
+
+                prompt.disabled=true;
+                mode.disabled=true;
+                account.disabled=true;
+
+                save.textContent='Saving records...';
+
+                try{
+
+                    const table=budget
+                        ?'budgets':'transactions';
+
+                    const payload=records.map(r=>
+                        budget?r:{
+                            ...r,
+                            status:'approved',
+                            major_expense:false
+                        }
+                    );
+
+                    await checked(
+                        db.from(table).insert(payload)
+                    );
+
+                    preview.replaceChildren();
+
+                    const success=el('article','',preview);
+
+                    success.style.border='1px solid #22c55e';
+
+                    el('h2','Update Successful!',success);
+
+                    el('p',records.length+
+                        ' financial records saved successfully.',
+                        success);
+
+                    el('p','Account: '+targetName,success);
+
+                    el('p','Net Amount: '+
+                        money(income-expenses),success);
+
+                    prompt.value='';
+
+                    status('AI financial update completed.');
+
+                }catch(e){
+
+                    status('Save failed: '+e.message);
+
+                    save.disabled=false;
+                    cancel.disabled=false;
+
+                    save.textContent='Retry Save';
+
+                }finally{
+
+                    generate.disabled=false;
+                    prompt.disabled=false;
+                    mode.disabled=false;
+                    account.disabled=false;
+                }
+            };
+
+        }catch(e){
+
+            status('AI Assistant: '+e.message);
+
+        }finally{
+
+            generate.disabled=false;
+
+            generate.textContent='Analyze with AI';
+
+            prompt.disabled=false;
+            mode.disabled=false;
+            account.disabled=false;
+        }
+    };
+});
+
+if(finance){
+
+    const money=n=>new Intl.NumberFormat('en-LK',{
+        style:'currency',
+        currency:'LKR'
+    }).format(n);
+
+    async function ledger(eventId,eventName){
+
+        root.replaceChildren();
+
+        el('h2',eventName);
+
+        if(eventId){
+            btn('Back to Event Accounts',eventAccounts);
+        }
+
+        const rows=[];
+        for(let offset=0;;offset+=500){
+            let query=db.from('transactions')
+                .select('*')
+                .eq('status','approved')
+                .order('created_at')
+                .order('id')
+                .range(offset,offset+499);
+
+            if(eventId){
+    query=query.eq('event_id',eventId);
+}
+
+            const page=await checked(query);
+            rows.push(...page);
+            if(page.length<500)break;
+        }
+
+        const income=rows.filter(r=>r.kind==='income')
+            .reduce((s,r)=>s+Number(r.amount),0);
+
+        const expenses=rows.filter(r=>r.kind==='expense')
+            .reduce((s,r)=>s+Number(r.amount),0);
+
+        const grid=el('div','');
+        grid.className='quick-access-grid';
+
+        for(const [name,value] of [
+            ['Total Income',income],
+            ['Total Expenses',expenses],
+            [eventId?'Profit / Loss':'Current Balance',
+                income-expenses]
+        ]){
+            const card=el('article','',grid);
+            el('h3',name,card);
+            el('h2',money(value),card);
+        }
+
+        async function entry(kind){
+
+            root.replaceChildren();
+
+            el('h2',eventName);
+            el('h3',kind==='income'?'Add Income':'Add Expense');
+
+            btn('Back',()=>ledger(eventId,eventName));
+
+            const f=form([
+                ['title',kind==='income'
+                    ?'Income Source'
+                    :'Expense Description'],
+                ['amount','Amount (LKR)','number']
+            ],'Save Record',async v=>{
+
+                const amount=Number(v.amount);
+
+                if(!v.title.trim()||!Number.isFinite(amount)||amount<=0)
+                    throw Error('Enter valid details and amount.');
+
+                await checked(db.from('transactions').insert({
+                    title:v.title.trim(),
+                    amount,
+                    kind,
+                    event_id:eventId,
+                    status:'approved',
+                    major_expense:false
+                }));
+
+                await ledger(eventId,eventName);
+                status('Record saved.');
+            });
+
+            const amount=f.querySelector('[name="amount"]');
+            amount.min='0.01';
+            amount.step='0.01';
+        }
+
+        btn('Add Income',()=>entry('income'));
+        btn('Add Expense',()=>entry('expense'));
+
+        if(!eventId){
+
+            const settings=await checked(
+                db.from('finance_settings')
+                .select('visible')
+                .eq('id',1)
+                .single()
+            );
+
+            el('p','Member balance visibility: '+
+                (settings.visible?'ON':'OFF'));
+
+            btn(settings.visible
+                ?'Hide Balance from Members'
+                :'Show Balance to Members',async()=>{
+
+                await checked(db.from('finance_settings')
+                    .update({visible:!settings.visible})
+                    .eq('id',1)
+                    .select('id')
+                    .single());
+
+                await ledger(null,'Main Society Account');
+            });
+        }
+
+        for(const kind of ['income','expense']){
+
+            const section=el('section','');
+            el('h2',kind==='income'
+                ?'Income Records'
+                :'Expense Records',section);
+
+            const records=rows.filter(r=>r.kind===kind);
+
+            if(!records.length)
+                el('p','No records yet.',section);
+
+            for(const r of records){
+
+                const card=el('article','',section);
+                el('h3',r.title,card);
+                el('p',money(r.amount),card);
+                el('small',new Date(r.created_at)
+                    .toLocaleString(),card);
+
+            }
+        }
+
+        btn('Download Financial Report',async()=>{
+            downloadCSV(eventName+'-report',rows.map(r=>({
+                Date:r.created_at,
+                Description:r.title,
+                Type:r.kind,
+                Amount:r.amount
+            })));
+        });
+    }
+
+    async function eventAccounts(){
+
+        root.replaceChildren();
+        el('h2','Event Accounts');
+
+        btn('Add Event',async()=>{
+
+            root.replaceChildren();
+            el('h2','Create Event Account');
+
+            btn('Back',eventAccounts);
+
+            form([
+                ['title','Event Name'],
+                ['event_date','Event Date','date']
+            ],'Create Event',async v=>{
+
+                if(!v.title.trim())
+                    throw Error('Event name required.');
+
+                await checked(db.from('events').insert({
+                    title:v.title.trim(),
+                    starts_at:new Date(v.event_date+'T00:00:00').toISOString(),
+                    category:'Other',
+                    published:false
+                }));
+
+                await eventAccounts();
+            });
+        });
+
+        const events=await checked(db.from('events')
+            .select('id,title,starts_at')
+            .order('starts_at',{ascending:false}));
+
+        for(const event of events){
+
+            const card=el('article','');
+            el('h3',event.title,card);
+            el('p',new Date(event.starts_at)
+                .toLocaleDateString(),card);
+
+            btn('Open Event Account',
+                ()=>ledger(event.id,event.title),card);
+        }
+
+        if(!events.length)
+            el('p','Create your first event account.');
+    }
+
+    add('Main Society Account',
+        ()=>ledger(null,'Main Society Account'));
+
+    add('Event Accounts',eventAccounts);
+
+    async function budgetAccounts(){
+
+    root.replaceChildren();
+
+    el('h2','Event Budget Reports');
+
+    el('p','Planning only. Budget amounts do not affect the society balance.');
+
+    btn('Add Event Budget',async()=>{
+
+        root.replaceChildren();
+
+        el('h2','Create Event Budget');
+
+        btn('Back',budgetAccounts);
+
+        const events=await checked(
+            db.from('events')
+            .select('id,title')
+            .order('title')
+        );
+
+        const section=el('section','');
+
+        el('h3','Select existing event',section);
+
+        for(const event of events){
+
+            btn(event.title,
+                ()=>budgetLedger(event.id,event.title),
+                section
+            );
+
+        }
+
+        el('h3','Or create a new event');
+
+        form([
+            ['title','Event Name'],
+            ['event_date','Event Date','date']
+        ],'Create Event Budget',async v=>{
+
+            if(!v.title.trim()||!v.event_date)
+                throw Error('Enter event name and date.');
+
+            const event=await checked(
+                db.from('events').insert({
+                    title:v.title.trim(),
+                    starts_at:new Date(
+                        v.event_date+'T00:00:00'
+                    ).toISOString(),
+                    category:'Other',
+                    published:false
+                }).select('id,title').single()
+            );
+
+            await budgetLedger(event.id,event.title);
+        });
+    });
+
+    const events=await checked(
+        db.from('events')
+        .select('id,title,starts_at')
+        .order('starts_at',{ascending:false})
+    );
+
+    for(const event of events){
+
+        const card=el('article','');
+
+        el('h3',event.title,card);
+
+        el('p','Event Budget Report',card);
+
+        btn('Open Budget Report',
+            ()=>budgetLedger(event.id,event.title),
+            card
+        );
+    }
+
+    if(!events.length)
+        el('p','No events available.');
+}
+
+async function budgetLedger(eventId,eventName){
+
+    root.replaceChildren();
+
+    el('h2',eventName+' - Budget Report');
+
+    el('p','Estimated amounts only');
+
+    btn('Back to Budget Reports',budgetAccounts);
+
+    const rows=[];
+
+    for(let offset=0;;offset+=500){
+
+        const page=await checked(
+            db.from('budgets')
+            .select('*')
+            .eq('event_id',eventId)
+            .order('created_at')
+            .order('id')
+            .range(offset,offset+499)
+        );
+
+        rows.push(...page);
+
+        if(page.length<500)break;
+    }
+
+    const income=rows.filter(r=>r.kind==='income')
+        .reduce((s,r)=>s+Number(r.amount),0);
+
+    const expenses=rows.filter(r=>r.kind==='expense')
+        .reduce((s,r)=>s+Number(r.amount),0);
+
+    const grid=el('div','');
+    grid.className='quick-access-grid';
+
+    for(const [label,value] of [
+        ['Estimated Income',income],
+        ['Estimated Expenses',expenses],
+        ['Estimated Profit / Loss',income-expenses]
+    ]){
+
+        const card=el('article','',grid);
+
+        el('h3',label,card);
+
+        el('h2',money(value),card);
+    }
+
+    async function budgetEntry(kind,record=null){
+
+        root.replaceChildren();
+
+        el('h2',eventName);
+
+        el('h3',
+            (record?'Edit ':'Add ')+
+            (kind==='income'
+                ?'Estimated Income'
+                :'Estimated Expense')
+        );
+
+        btn('Back',
+            ()=>budgetLedger(eventId,eventName));
+
+        const f=form([
+            ['title',kind==='income'
+                ?'Expected Income Source'
+                :'Expected Expense Description'],
+            ['amount','Estimated Amount (LKR)','number']
+        ],'Save Budget Record',async v=>{
+
+            const amount=Number(v.amount);
+
+            if(!v.title.trim()||
+                !Number.isFinite(amount)||
+                amount<=0)
+                throw Error('Enter valid details and amount.');
+
+            const payload={
+                title:v.title.trim(),
+                amount,
+                kind,
+                event_id:eventId
+            };
+
+            if(record){
+
+                await checked(
+                    db.from('budgets')
+                    .update(payload)
+                    .eq('id',record.id)
+                    .select('id')
+                    .single()
+                );
+
+            }else{
+
+                await checked(
+                    db.from('budgets')
+                    .insert(payload)
+                );
+            }
+
+            await budgetLedger(eventId,eventName);
+
+            status('Budget record saved.');
+        });
+
+        const amount=f.querySelector('[name="amount"]');
+
+        amount.min='0.01';
+        amount.step='0.01';
+
+        if(record){
+
+            f.querySelector('[name="title"]').value=
+                record.title;
+
+            amount.value=record.amount;
+        }
+    }
+
+    btn('Add Estimated Income',
+        ()=>budgetEntry('income'));
+
+    btn('Add Estimated Expense',
+        ()=>budgetEntry('expense'));
+
+    for(const kind of ['income','expense']){
+
+        const section=el('section','');
+
+        el('h2',kind==='income'
+            ?'Estimated Income'
+            :'Estimated Expenses',section);
+
+        const records=rows.filter(r=>r.kind===kind);
+
+        if(!records.length)
+            el('p','No budget records yet.',section);
+
+        for(const r of records){
+
+            const card=el('article','',section);
+
+            el('h3',r.title,card);
+
+            el('p',money(r.amount),card);
+
+            btn('Edit',
+                ()=>budgetEntry(kind,r),card);
+
+            btn('Delete',async()=>{
+
+                if(!confirm('Delete this budget record?'))
+                    return;
+
+                await checked(
+                    db.from('budgets')
+                    .delete()
+                    .eq('id',r.id)
+                    .select('id')
+                    .single()
+                );
+
+                await budgetLedger(eventId,eventName);
+
+            },card);
+        }
+    }
+
+    btn('Download Budget Report',async()=>{
+
+        const data=[
+            ...rows.map(r=>({
+                Description:r.title,
+                Type:r.kind,
+                Amount:r.amount
+            })),
+            {
+                Description:'Total Estimated Income',
+                Type:'Summary',
+                Amount:income
+            },
+            {
+                Description:'Total Estimated Expenses',
+                Type:'Summary',
+                Amount:expenses
+            },
+            {
+                Description:'Estimated Profit / Loss',
+                Type:'Summary',
+                Amount:income-expenses
+            }
+        ];
+
+        const escapeCSV=v=>'"'+
+            String(v).replace(/"/g,'""')+'"';
+
+        const csv=[
+            'Description,Type,Amount',
+            ...data.map(r=>[
+                r.Description,
+                r.Type,
+                r.Amount
+            ].map(escapeCSV).join(','))
+        ].join('\r\n');
+
+        const blob=new Blob(
+            ['\uFEFF'+csv],
+            {type:'text/csv;charset=utf-8;'}
+        );
+
+        const url=URL.createObjectURL(blob);
+
+        const a=document.createElement('a');
+
+        a.href=url;
+
+        a.download=eventName.replace(
+            /[^a-zA-Z0-9_-]/g,'-'
+        )+'-Budget-Report.csv';
+
+        a.click();
+
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+}
+
+add('Budget Reports',budgetAccounts);
+}
+
+ if(secretary){mod('attendance_sessions','Attendance sessions',true);add('Attendance Records',async()=>{
+
+    async function sessions(){
+
+        root.replaceChildren();
+        el('h2','Event Attendance Records');
+
+        const rows=await checked(
+            db.from('attendance_sessions')
+            .select('id,title,starts_at,closed')
+            .order('starts_at',{ascending:false})
+        );
+
+        for(const session of rows){
+
+            const card=el('article','');
+
+            el('h3',session.title,card);
+
+            el('p',new Date(session.starts_at)
+                .toLocaleString(),card);
+
+            el('p',session.closed?'Closed':'Open',card);
+
+            btn('View Attendance Records',
+                ()=>viewAttendance(session),card);
+        }
+
+        if(!rows.length)
+            el('p','No attendance sessions.');
+    }
+
+    async function viewAttendance(session){
+
+        root.replaceChildren();
+
+        el('h2',session.title+' - Attendance');
+
+        btn('Back to Attendance Records',sessions);
+
+        btn('Refresh Records',()=>viewAttendance(session));
+
+        const current=await checked(
+            db.from('attendance_sessions')
+            .select('id,title,starts_at,closed')
+            .eq('id',session.id)
+            .single()
+        );
+
+        const members=[];
+        const records=[];
+
+        for(let offset=0;;offset+=500){
+
+            const page=await checked(
+                db.from('profiles')
+                .select('id,full_name,university_id')
+                .eq('role','member')
+                .eq('status','active')
+                .order('full_name')
+                .order('id')
+                .range(offset,offset+499)
+            );
+
+            members.push(...page);
+
+            if(page.length<500)break;
+        }
+
+        for(let offset=0;;offset+=500){
+
+            const page=await checked(
+                db.from('attendance_records')
+                .select('member_id,status,recorded_at')
+                .eq('session_id',session.id)
+                .order('id')
+                .range(offset,offset+499)
+            );
+
+            records.push(...page);
+
+            if(page.length<500)break;
+        }
+
+        const saved=new Map(
+            records.map(r=>[r.member_id,r])
+        );
+
+        const roster=members.map(m=>({
+            ...m,
+            attendance:saved.get(m.id)?.status||
+                (current.closed?'absent':'not marked'),
+            recorded_at:saved.get(m.id)?.recorded_at||''
+        }));
+
+        const present=roster.filter(
+            m=>m.attendance==='present'
+        ).length;
+
+        const absent=roster.filter(
+            m=>m.attendance==='absent'
+        ).length;
+
+        const unmarked=roster.filter(
+            m=>m.attendance==='not marked'
+        ).length;
+
+        const grid=el('div','');
+        grid.className='quick-access-grid';
+
+        for(const [label,value] of [
+            ['Total Members',roster.length],
+            ['Present',present],
+            ['Absent',absent],
+            ['Not Marked',unmarked]
+        ]){
+
+            const card=el('article','',grid);
+            el('h3',label,card);
+            el('h2',String(value),card);
+        }
+
+        const search=el('input','');
+
+        search.placeholder='Search name or University ID';
+
+        const filter=el('select','');
+
+        for(const value of [
+            'all','present','absent',
+            'not marked','late','excused'
+        ]){
+
+            const o=el('option',value.toUpperCase(),filter);
+
+            o.value=value;
+        }
+
+        const list=el('section','');
+
+        function draw(){
+
+            list.replaceChildren();
+
+            const q=search.value.trim().toLowerCase();
+
+            const filtered=roster.filter(m=>
+                (filter.value==='all'||
+                m.attendance===filter.value)&&
+                (m.full_name+' '+(m.university_id||''))
+                .toLowerCase().includes(q)
+            );
+
+            for(const m of filtered){
+
+                const card=el('article','',list);
+
+                el('h3',m.full_name,card);
+
+                el('p',m.university_id||'',card);
+
+                const badge=el('strong',
+                    m.attendance.toUpperCase(),card);
+
+                badge.style.color=
+                    m.attendance==='present'?'#22c55e':
+                    m.attendance==='absent'?'#ef4444':
+                    '#eab308';
+
+                if(m.recorded_at){
+
+                    el('p','Marked at: '+
+                        new Date(m.recorded_at)
+                        .toLocaleString(),card);
+                }
+            }
+
+            if(!filtered.length)
+                el('p','No matching members.',list);
+        }
+
+        search.oninput=draw;
+        filter.onchange=draw;
+
+        draw();
+
+        el('p','Read-only attendance records.');
+
+        btn('Download Attendance Report',()=>{
+
+            const quote=v=>'"'+String(v??'')
+                .replace(/^[=+@\t\r-]/,"'$&")
+                .replace(/"/g,'""')+'"';
+
+            const data=[
+                ['Event','University ID','Name',
+                'Attendance','Marked At'],
+
+                ...roster.map(m=>[
+                    session.title,
+                    m.university_id,
+                    m.full_name,
+                    m.attendance,
+                    m.recorded_at
+                ])
+            ];
+
+            const csv=data.map(r=>
+                r.map(quote).join(',')
+            ).join('\r\n');
+
+            const url=URL.createObjectURL(
+                new Blob(['\uFEFF'+csv],{
+                    type:'text/csv;charset=utf-8'
+                })
+            );
+
+            const a=document.createElement('a');
+
+            a.href=url;
+
+            a.download=session.title.replace(
+                /[^a-zA-Z0-9_-]/g,'-'
+            )+'-Attendance.csv';
+
+            a.click();
+
+            setTimeout(()=>URL.revokeObjectURL(url),1000);
+        });
+    }
+
+    await sessions();
+});mod('meeting_minutes','Meetings',true);add('Documents',async()=>{await upload80('cs-documents','Society document');const d=modules.find(x=>x[0]==='documents');await v5Module(p,[d[0],d[1],d[2],[p.role],d[4]],el('div',''))});}
+ if(!exec){add('Mark attendance',async()=>{const sessions=await checked(db.from('attendance_sessions').select('id,title,starts_at').eq('closed',false).lte('starts_at',new Date().toISOString()));const marked=await checked(db.from('attendance_records').select('session_id').eq('member_id',identity.id));if(!sessions.length)el('p','No open attendance sessions.');for(const row of sessions){const c=el('article','');el('h3',row.title,c);if(marked.some(x=>x.session_id===row.id))el('p','Attendance marked',c);else btn('Mark attendance',async()=>{await checked(db.from('attendance_records').insert({session_id:row.id,member_id:identity.id,status:'present'}));await open(items.find(x=>x.name==='Mark attendance'))},c)}});add('My attendance',async()=>{const rows=await checked(db.from('attendance_records').select('status,recorded_at,session_id').eq('member_id',identity.id).order('recorded_at',{ascending:false}));for(const r of rows)el('p',r.status+' | '+new Date(r.recorded_at).toLocaleString());if(!rows.length)el('p','No attendance records.')});}
+ if(eventHead){for(const [key,name] of [['event_tasks','Event tasks'],['event_committees','Committees'],['event_resources','Resources'],['event_milestones','Milestones']])mod(key,name,true)}
+ if(leader||['marketing','designer','social-media'].includes(p.role))add(leader?'Artwork approvals':p.role==='social-media'?'Approved artwork':'Artwork workspace',()=>mountArtwork(root,'tasks'));
+ if(p.role==='designer')add('Brand library',()=>mountArtwork(root,'assets'));
+ if(p.role==='social-media')add('Caption studio',async()=>{
+
+    el('h2','AI Caption Studio');
+
+    el('p','Generate professional social media captions with Gemini.');
+
+    const section=el('section','');
+
+    const briefLabel=el('label','Caption Brief',section);
+
+    const brief=el('textarea','',briefLabel);
+
+    brief.rows=5;
+    brief.maxLength=2000;
+    brief.placeholder='Describe your event, date, venue and audience.';
+    brief.style.width='100%';
+
+    function dropdown(label,values){
+
+        const l=el('label',label,section);
+        const s=el('select','',l);
+
+        for(const [value,title] of values){
+
+            const o=el('option',title,s);
+            o.value=value;
+        }
+
+        return s;
+    }
+
+    const platform=dropdown('Platform',[
+        ['instagram','Instagram'],
+        ['facebook','Facebook'],
+        ['tiktok','TikTok'],
+        ['whatsapp','WhatsApp']
+    ]);
+
+    const language=dropdown('Language',[
+        ['English','English'],
+        ['Sinhala','Sinhala'],
+        ['Tamil','Tamil']
+    ]);
+
+    const generate=el('button','Generate AI Caption',section);
+    generate.type='button';
+
+    const feedback=el('p','',section);
+
+    el('h3','Generated Caption');
+
+    const output=el('textarea','');
+
+    output.rows=8;
+    output.readOnly=true;
+    output.style.width='100%';
+
+    output.placeholder='Your generated caption will appear here.';
+
+    const copy=el('button','Copy Caption');
+
+    copy.disabled=true;
+
+    copy.onclick=async()=>{
+
+        try{
+
+            await navigator.clipboard.writeText(output.value);
+
+            status('Caption copied successfully.');
+
+        }catch(e){
+
+            output.select();
+            status('Select and copy the caption manually.');
+        }
+    };
+
+    generate.onclick=async()=>{
+
+        if(!brief.value.trim()){
+
+            feedback.style.color='#fca5a5';
+            feedback.textContent='Please enter your caption brief.';
+            return;
+        }
+
+        generate.disabled=true;
+
+        generate.textContent='Generating caption...';
+
+        feedback.style.color='#38bdf8';
+        feedback.textContent='Gemini is preparing your caption.';
+
+        output.value='';
+        copy.disabled=true;
+
+        try{
+
+            const {data,error}=await db.functions.invoke(
+                'cs-caption-v51',{
+                    body:{
+                        prompt:brief.value.trim(),
+                        platform:platform.value,
+                        language:language.value
+                    }
+                }
+            );
+
+            if(error){
+
+                let message=error.message;
+
+                try{
+
+                    const detail=await error.context.json();
+
+                    message=detail.error||message;
+
+                }catch(_){}
+
+                throw Error(message);
+            }
+
+            if(data?.error)
+                throw Error(data.error);
+
+            if(!data?.caption)
+                throw Error('No caption returned.');
+
+            output.value=data.caption;
+
+            copy.disabled=false;
+
+            feedback.style.color='#6ee7b7';
+
+            feedback.textContent='Caption generated successfully!';
+
+        }catch(e){
+
+            feedback.style.color='#fca5a5';
+
+            feedback.textContent='Unable to generate caption: '+e.message;
+
+        }finally{
+
+            generate.disabled=false;
+
+            generate.textContent='Generate AI Caption';
+        }
+    };
+});
+
+if(leader||secretary)mod('email_templates','Email templates',true);
+ const notification=add('Notifications',async()=>{const rows=await checked(db.from('notifications').select('id,title,body,created_at,read_at').eq('recipient',identity.id).order('created_at',{ascending:false}));for(const r of rows){const c=el('article','');el('h3',r.title,c);el('p',r.body,c);if(!r.read_at)btn('Mark as read',async()=>{await checked(db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',r.id).select('id').single());c.remove()},c)}});
+ const profileItem=add('My profile',async()=>{el('p',identity.full_name+' | '+identity.role);form([['full_name','Full name']],'Save profile',async v=>{await checked(db.from('profiles').update(v).eq('id',identity.id).select('id').single());location.reload()}).querySelector('input').value=identity.full_name;const a=el('a','Password recovery');a.href='forgot-password.html'});
+ const settingsItem = {
+    name: 'Settings',
+    b: document.querySelector('[data-page="settings"]'),
+    fn: async () => {
+        el('h2','Account settings');
+        el('p','Change your account password.');
+
+        form([
+            ['password','New password','password'],
+            ['confirm_password','Confirm password','password']
+        ],'Update password',async v => {
+            if(v.password.length < 8)
+                throw Error('Use at least 8 characters.');
+
+            if(v.password !== v.confirm_password)
+                throw Error('Passwords do not match.');
+
+            await checked(db.auth.updateUser({
+                password:v.password
+            }));
+
+            status('Password updated successfully.');
+        });
+    }
+};
+
+for(const b of document.querySelectorAll('[data-page]')){
+    b.onclick = async () => {
+        const page = b.dataset.page;
+
+        if(page === 'settings'){
+            await open(settingsItem);
+        }else if(page === 'notifications'){
+            await open(notification);
+        }else{
+            await open(profileItem);
+        }
+
+        document.querySelectorAll('.portal-nav')
+            .forEach(x=>x.classList.remove('active'));
+
+        b.classList.add('active');
+    };
+}
+
+document.querySelectorAll('#portalNavigation .portal-nav')
+    .forEach(b=>b.addEventListener('click',()=>{
+        document.querySelectorAll('.portal-sidebar > .portal-nav')
+            .forEach(x=>x.classList.remove('active'));
+    }));
+ document.querySelector('#logoutButton').onclick=async()=>{await checked(db.auth.signOut({scope:'local'}));go('login.html')};if(acting)btn('Return to Super Admin',()=>go(roles.super_admin),document.querySelector('.portal-top-actions'));
+ const old=document.querySelector('#cs-artwork72-link');if(old)old.remove();
+ await open(items[0]);
+}
+async function upload80(bucket,label){el('h2',label);const i=el('input','');i.type='file';const out=el('input','');out.readOnly=true;btn('Upload',async()=>{const f=i.files[0];if(!f||f.size>10*1024*1024)throw Error('Select a file under 10 MB');const u=await checked(db.auth.getUser());const path=u.user.id+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');await checked(db.storage.from(bucket).upload(path,f));out.value=path;status('Uploaded. Copy the path into the related record.')});btn('Copy file path',()=>navigator.clipboard.writeText(out.value));}
+(async()=>{try{if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active')go(roles[p.role]);}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}})();
+
+
+
+
+
+
+
+
+function icon55Fixed(name){
+    const n = String(name).toLowerCase();
+
+    if(n.includes('dashboard')) return '\u2302';
+    if(n.includes('account')) return '\u2659';
+    if(n.includes('balance')) return '\u25C8';
+    if(n.includes('expense')) return '\u2713';
+    if(n.includes('event')) return '\u25A6';
+    if(n.includes('artwork')) return '\u2727';
+    if(n.includes('email')) return '\u2709';
+    if(n.includes('notification')) return '\u25CE';
+    if(n.includes('profile')) return '\u25C7';
+    if(n.includes('setting')) return '\u2699';
+    if(n.includes('attendance')) return '\u2611';
+    if(n.includes('document')) return '\u25A4';
+    if(n.includes('finance')) return '\u25C8';
+    if(n.includes('report')) return '\u25A5';
+    if(n.includes('calendar')) return '\u25A6';
+    if(n.includes('marketing')) return '\u2690';
+
+    return '\u25C7';
+}
+function csGlobalIcon(name){
+    const n=String(name).toLowerCase();
+
+    const icons=[
+        [/dashboard|overview/,'\u2302'],
+        [/account|member/,'\u2659'],
+        [/approval/,'\u2713'],
+        [/balance|finance|budget|expense|income/,'\u25C8'],
+        [/event|calendar|date/,'\u25A6'],
+        [/artwork|design|task/,'\u270E'],
+        [/library|document|receipt|file/,'\u25A4'],
+        [/email|message|inquir/,'\u2709'],
+        [/notification/,'\u25CE'],
+        [/profile/,'\u2659'],
+        [/setting/,'\u2699'],
+        [/attendance/,'\u2611'],
+        [/report|analytics/,'\u25A5'],
+        [/marketing|campaign/,'\u2690'],
+        [/meeting/,'\u25CB'],
+        [/social|caption/,'\u2606'],
+        [/logout|sign out/,'\u2192']
+    ];
+
+    return icons.find(([pattern])=>
+        pattern.test(n)
+    )?.[1] || '\u25C7';
+}

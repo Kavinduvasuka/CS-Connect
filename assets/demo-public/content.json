@@ -1,0 +1,199 @@
+{
+  "public-banners": {
+    "items": [
+      {
+        "title": "Connect. Create. Innovate.",
+        "description": "A student community built around technology, collaboration and creativity.",
+        "image": "assets/demo-public/hero-1.png"
+      },
+      {
+        "title": "Build your future",
+        "description": "Explore hands-on learning and new ideas.",
+        "image": "assets/demo-public/hero-2.png"
+      },
+      {
+        "title": "Celebrate creativity",
+        "description": "Discover student talent and community experiences.",
+        "image": "assets/demo-public/hero-3.png"
+      }
+    ]
+  },
+  "public-about": {
+    "title": "A community for curious minds",
+    "description": "Sample introduction: a student-led community for learning and collaboration.",
+    "vision": "Inspire future technology leaders.",
+    "mission": "Encourage practical learning, teamwork and creativity.",
+    "community": "Connect students through meaningful activities."
+  },
+  "public-board": {
+    "items": [
+      {
+        "name": "Demo Member 1",
+        "role": "President",
+        "term_start": "2026",
+        "term_end": "2027",
+        "image": "assets/demo-public/public-board0.png"
+      },
+      {
+        "name": "Demo Member 2",
+        "role": "Vice President",
+        "term_start": "2026",
+        "term_end": "2027",
+        "image": "assets/demo-public/public-board1.png"
+      },
+      {
+        "name": "Demo Member 3",
+        "role": "Secretary",
+        "term_start": "2026",
+        "term_end": "2027",
+        "image": "assets/demo-public/public-board2.png"
+      },
+      {
+        "name": "Demo Member 4",
+        "role": "Treasurer",
+        "term_start": "2026",
+        "term_end": "2027",
+        "image": "assets/demo-public/public-board3.png"
+      },
+      {
+        "name": "Demo Member 5",
+        "role": "Head of Events",
+        "term_start": "2026",
+        "term_end": "2027",
+        "image": "assets/demo-public/public-board4.png"
+      },
+      {
+        "name": "Demo Member 6",
+        "role": "Head of Marketing",
+        "term_start": "2026",
+        "term_end": "2027",
+        "image": "assets/demo-public/public-board5.png"
+      }
+    ]
+  },
+  "public-past-board": {
+    "items": [
+      {
+        "name": "Demo Member 1",
+        "role": "President",
+        "term_start": "2025",
+        "term_end": "2026",
+        "image": "assets/demo-public/public-past-board0.png"
+      },
+      {
+        "name": "Demo Member 2",
+        "role": "Vice President",
+        "term_start": "2025",
+        "term_end": "2026",
+        "image": "assets/demo-public/public-past-board1.png"
+      },
+      {
+        "name": "Demo Member 3",
+        "role": "Secretary",
+        "term_start": "2025",
+        "term_end": "2026",
+        "image": "assets/demo-public/public-past-board2.png"
+      },
+      {
+        "name": "Demo Member 4",
+        "role": "Treasurer",
+        "term_start": "2025",
+        "term_end": "2026",
+        "image": "assets/demo-public/public-past-board3.png"
+      }
+    ]
+  },
+  "public-advisors": {
+    "items": [
+      {
+        "name": "Demo Advisor 1",
+        "role": "Faculty Advisor",
+        "image": "assets/demo-public/advisor0.png"
+      },
+      {
+        "name": "Demo Advisor 2",
+        "role": "Faculty Advisor",
+        "image": "assets/demo-public/advisor1.png"
+      }
+    ]
+  },
+  "public-news": {
+    "items": [
+      {
+        "title": "Technology workshop",
+        "description": "Illustrative news entry for layout testing.",
+        "image": "assets/demo-public/news0.png"
+      },
+      {
+        "title": "Innovation showcase",
+        "description": "Illustrative news entry for layout testing.",
+        "image": "assets/demo-public/news1.png"
+      },
+      {
+        "title": "Student talent celebration",
+        "description": "Illustrative news entry for layout testing.",
+        "image": "assets/demo-public/news2.png"
+      }
+    ]
+  },
+  "public-gallery": {
+    "items": [
+      {
+        "title": "Teamwork",
+        "caption": "Sample gallery image",
+        "image": "assets/demo-public/gallery0.png"
+      },
+      {
+        "title": "Coding session",
+        "caption": "Sample gallery image",
+        "image": "assets/demo-public/gallery1.png"
+      },
+      {
+        "title": "Student showcase",
+        "caption": "Sample gallery image",
+        "image": "assets/demo-public/gallery2.png"
+      },
+      {
+        "title": "Workshop",
+        "caption": "Sample gallery image",
+        "image": "assets/demo-public/gallery3.png"
+      },
+      {
+        "title": "Community event",
+        "caption": "Sample gallery image",
+        "image": "assets/demo-public/gallery4.png"
+      },
+      {
+        "title": "Awards",
+        "caption": "Sample gallery image",
+        "image": "assets/demo-public/gallery5.png"
+      }
+    ]
+  },
+  "public-sponsors": {
+    "items": [
+      {
+        "name": "Demo Partner 1",
+        "description": "Illustrative partner only",
+        "image": "assets/demo-public/partner0.png"
+      },
+      {
+        "name": "Demo Partner 2",
+        "description": "Illustrative partner only",
+        "image": "assets/demo-public/partner1.png"
+      },
+      {
+        "name": "Demo Partner 3",
+        "description": "Illustrative partner only",
+        "image": "assets/demo-public/partner2.png"
+      }
+    ]
+  },
+  "public-membership": {
+    "title": "Become part of our community",
+    "description": "Explore learning opportunities, connect with peers and share your ideas."
+  },
+  "public-contact": {
+    "description": "Sample preview only. Contact submissions are disabled."
+  }
+}

@@ -1,0 +1,26 @@
+/* CS Connect global navigation fix */
+
+body .portal-sidebar .portal-nav:not(.active) {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+body .portal-sidebar .portal-nav:not(.active):hover {
+    background: rgba(30,110,190,.18) !important;
+}
+
+body .portal-sidebar .portal-nav.active {
+    background: #1769aa !important;
+    border: 1px solid #65b9ff !important;
+    box-shadow: none !important;
+}
+
+body .portal-sidebar .portal-nav:disabled {
+    opacity: 1 !important;
+}
+
+body .portal-sidebar .portal-nav.logout:not(.active) {
+    background: transparent !important;
+}

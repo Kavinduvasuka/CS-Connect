@@ -1,0 +1,47 @@
+/* CS Connect V7.3 — presentation only; no application logic */
+:root{--cs73-bg:#0b1423;--cs73-panel:#142337;--cs73-panel2:#101d30;--cs73-border:#304761;--cs73-ink:#edf4ff;--cs73-muted:#b4c6dc;--cs73-accent:#87caff;--cs73-primary:#1769aa;--cs73-primary-hover:#207cbf;--cs73-focus:#9cd8ff;--cs73-radius:14px;--cs73-ease:cubic-bezier(.2,.75,.25,1)}
+body.cs-v53,body:has(#workspace),body:has(#editor.editor-grid){background:radial-gradient(ellipse at 88% 0%,#173354 0%,transparent 44%),var(--cs73-bg);color:var(--cs73-ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;color-scheme:dark}
+/* Keep every existing button's semantic colors, sizing and layout. */
+button,.btn,#cs-artwork72-link{transition:background-color 180ms var(--cs73-ease),border-color 180ms var(--cs73-ease),color 180ms var(--cs73-ease),box-shadow 180ms var(--cs73-ease),filter 180ms var(--cs73-ease),translate 180ms var(--cs73-ease);-webkit-tap-highlight-color:transparent}
+button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--cs73-focus);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){button:not(:disabled):not([aria-disabled=true]):hover,.btn:not([aria-disabled=true]):hover,#cs-artwork72-link:hover{filter:brightness(1.09);translate:0 -1px;box-shadow:0 5px 16px #0003}}
+button:not(:disabled):not([aria-disabled=true]):active,.btn:not([aria-disabled=true]):active,#cs-artwork72-link:active{translate:0 1px;filter:brightness(.96)}
+button:disabled,[aria-disabled=true]{translate:none;box-shadow:none;cursor:not-allowed}
+input:not([type=checkbox]):not([type=radio]),textarea,select{transition:border-color 160ms ease,box-shadow 160ms ease}
+input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{border-color:#70b5ee;box-shadow:0 0 0 3px #77b8ef20}
+/* Consistent executive portal surface and navigation. */
+.cs-v53 .portal-sidebar{background:linear-gradient(165deg,#14243a,#0c1728);border-color:var(--cs73-border)}
+.cs-v53 .portal-nav{border-radius:10px;color:var(--cs73-muted)}
+.cs-v53 .portal-nav[data-icon]::before{color:var(--cs73-accent)}
+.cs-v53 .portal-nav:hover,.cs-v53 .portal-nav.active{background:#203b59;border-color:#375b7e;color:var(--cs73-ink)}
+.cs-v53 .portal-nav.active{box-shadow:inset 3px 0 var(--cs73-accent)}
+.cs-v53 .portal-topbar{border-color:var(--cs73-border)}
+.cs-v53 #pageTitle,.cs-v53 .portal-welcome h2,.cs-v53 #live-root h2,.cs-v53 #live-root h3{letter-spacing:-.025em;line-height:1.22;color:var(--cs73-ink)}
+.cs-v53 .portal-welcome{background:radial-gradient(ellipse at 95% 0%,#254f765e,transparent 65%),linear-gradient(115deg,#1a304b,#142337);border-color:#375777}
+.cs-v53 .portal-stat,.cs-v53 .portal-panel,.cs-v53 #live-root article,.cs-v53 #live-root section{background:linear-gradient(145deg,var(--cs73-panel),var(--cs73-panel2));border-color:var(--cs73-border);border-radius:var(--cs73-radius)}
+.cs-v53 .portal-stat strong{color:var(--cs73-accent);font-variant-numeric:tabular-nums}
+.cs-v53 #live-root button.quick-access{background:#1a3552;border-color:#3b5c7b;color:var(--cs73-ink)}
+.cs-v53 #live-root input:not([type=checkbox]):not([type=radio]),.cs-v53 #live-root textarea,.cs-v53 #live-root select{background:#0c192b;border-color:#38516c;color:var(--cs73-ink)}
+.cs-v53 .cs55-status{background:#203e5b;color:#b9dfff}
+.cs-v53 #logoutButton{color:#ffb3c0}
+/* Public content manager and artwork workspace share the same blue palette. */
+body:has(#editor.editor-grid) .mast,body:has(#workspace) header{background:#101d30;border-color:var(--cs73-border)}
+body:has(#editor.editor-grid) .tile,body:has(#editor.editor-grid) aside,body:has(#workspace) article,body:has(#workspace) form,body:has(#workspace) .panel{background:linear-gradient(145deg,var(--cs73-panel),var(--cs73-panel2));border-color:var(--cs73-border);border-radius:var(--cs73-radius)}
+body:has(#editor.editor-grid) .intro h1,body:has(#workspace) .intro h1{color:var(--cs73-ink);letter-spacing:-.035em;line-height:1.15}
+body:has(#editor.editor-grid) .eyebrow,body:has(#workspace) .intro small{color:var(--cs73-accent)}
+body:has(#editor.editor-grid) .btn:not(.ghost),body:has(#workspace) button:not(.secondary){background:var(--cs73-primary);border-color:#4086bd;color:white}
+body:has(#editor.editor-grid) .btn.ghost,body:has(#workspace) button.secondary{background:#1a304a;border-color:#3a5675;color:#d6eaff}
+body:has(#editor.editor-grid) .editor-row .btn:last-child{color:#ffb6be;border-color:#754653}
+body:has(#editor.editor-grid) .editor-nav button[aria-pressed=true]{background:#203b59;border-color:#375b7e;box-shadow:inset 3px 0 var(--cs73-accent)}
+body:has(#workspace) .tag{background:#203e5b;color:#b9dfff}
+/* Short, non-blocking entrance motion: no opacity:0, no perpetual animation. */
+@keyframes cs73-title-in{from{opacity:.78;translate:0 5px}to{opacity:1;translate:0 0}}
+@keyframes cs73-panel-in{from{opacity:.86;translate:0 4px}to{opacity:1;translate:0 0}}
+.cs-v53 #pageTitle,.cs-v53 .portal-welcome h2,.cs-v53 #live-root h2,.cs-v53 .cs55-module-head,body:has(#workspace) .intro h1,body:has(#editor.editor-grid) .intro h1{animation:cs73-title-in 280ms var(--cs73-ease) both}
+.cs-v53 .portal-stat,.cs-v53 .portal-panel,.cs-v53 .cs55-record-grid article,body:has(#workspace) #workspace>article,body:has(#workspace) #workspace>form,body:has(#editor.editor-grid) .tile:not([hidden]){animation:cs73-panel-in 240ms var(--cs73-ease) both}
+.cs-v53 .portal-stat:nth-child(2),.cs-v53 .cs55-record-grid article:nth-child(2){animation-delay:35ms}
+.cs-v53 .portal-stat:nth-child(3),.cs-v53 .cs55-record-grid article:nth-child(3){animation-delay:70ms}
+.cs-v53 .portal-stat:nth-child(4),.cs-v53 .cs55-record-grid article:nth-child(4){animation-delay:105ms}
+/* Respect reduced motion and touch interaction. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;translate:none!important;scroll-behavior:auto!important}}
+@media print{*,*::before,*::after{animation:none!important;transition:none!important;translate:none!important}}

@@ -1,0 +1,258 @@
+/* CS Connect Hero Compress + Animated Tech Background */
+:root{
+  --hero-top-gap: 18px;
+  --hero-bottom-gap: 30px;
+  --hero-max-height: 680px;
+}
+
+body{
+  overflow-x:hidden;
+}
+
+/* Reduce the big empty space at top */
+main,
+.site-main,
+.page-main,
+.home-page,
+#home,
+.hero-wrapper,
+.hero-section,
+.site-hero,
+.hero,
+.banner,
+header.hero{
+  margin-top:0 !important;
+}
+
+/* Main hero section */
+#home,
+.hero-wrapper,
+.hero-section,
+.site-hero,
+.hero,
+.banner,
+header.hero,
+section.hero{
+  position:relative !important;
+  overflow:hidden !important;
+  min-height:min(78vh, var(--hero-max-height)) !important;
+  padding-top:clamp(34px, 5vw, 70px) !important;
+  padding-bottom:clamp(32px, 5vw, 56px) !important;
+  display:flex !important;
+  align-items:center !important;
+  isolation:isolate;
+}
+
+/* compress excessive inner spacing */
+#home > *,
+.hero-wrapper > *,
+.hero-section > *,
+.site-hero > *,
+.hero > *,
+.banner > *,
+header.hero > *,
+section.hero > *{
+  position:relative;
+  z-index:2;
+}
+
+/* Animated tech background */
+#home::before,
+.hero-wrapper::before,
+.hero-section::before,
+.site-hero::before,
+.hero::before,
+.banner::before,
+header.hero::before,
+section.hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(56,189,248,.22), transparent 28%),
+    radial-gradient(circle at 88% 20%, rgba(124,58,237,.24), transparent 28%),
+    radial-gradient(circle at 50% 82%, rgba(59,130,246,.14), transparent 30%),
+    linear-gradient(135deg, rgba(4,12,28,.95), rgba(10,24,48,.92) 52%, rgba(20,18,60,.92));
+  animation:heroAuroraMove 16s ease-in-out infinite alternate;
+}
+
+#home::after,
+.hero-wrapper::after,
+.hero-section::after,
+.site-hero::after,
+.hero::after,
+.banner::after,
+header.hero::after,
+section.hero::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  opacity:.68;
+  background-image:
+    linear-gradient(rgba(96,165,250,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96,165,250,.08) 1px, transparent 1px),
+    radial-gradient(circle at 20% 30%, rgba(125,211,252,.18) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 40%, rgba(167,139,250,.18) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 45% 72%, rgba(34,211,238,.14) 0 1px, transparent 2px);
+  background-size:32px 32px, 32px 32px, 220px 220px, 260px 260px, 240px 240px;
+  mask-image:linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,.65));
+  animation:gridDrift 22s linear infinite;
+}
+
+@keyframes heroAuroraMove{
+  0%{transform:scale(1) translate3d(0,0,0);filter:hue-rotate(0deg)}
+  50%{transform:scale(1.04) translate3d(0,-8px,0);filter:hue-rotate(8deg)}
+  100%{transform:scale(1.06) translate3d(0,8px,0);filter:hue-rotate(-6deg)}
+}
+
+@keyframes gridDrift{
+  from{background-position:0 0,0 0,0 0,0 0,0 0}
+  to{background-position:32px 32px,32px 32px,20px -10px,-18px 16px,10px -12px}
+}
+
+/* hero text tuning */
+#home h1,
+.hero h1,
+.hero-section h1,
+.site-hero h1,
+.banner h1,
+header.hero h1,
+section.hero h1{
+  line-height:.98 !important;
+  letter-spacing:-.03em;
+  margin-bottom:18px !important;
+}
+
+#home p,
+.hero p,
+.hero-section p,
+.site-hero p,
+.banner p,
+header.hero p,
+section.hero p{
+  max-width:760px;
+}
+
+/* hero image / right side card */
+#home img,
+.hero img,
+.hero-section img,
+.site-hero img,
+.banner img,
+header.hero img,
+section.hero img{
+  position:relative;
+  z-index:2;
+}
+
+.hero-card,
+.hero-visual,
+.hero-media,
+.preview-card,
+.logo-card{
+  position:relative;
+  z-index:2;
+  border:1px solid rgba(147,197,253,.22);
+  border-radius:28px;
+  background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 20px 50px rgba(0,0,0,.28);
+  animation:floatCard 6s ease-in-out infinite;
+}
+
+@keyframes floatCard{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-10px)}
+}
+
+/* tighten navbar to hero gap */
+header + main .hero,
+header + main .hero-section,
+header + main .site-hero,
+header + main #home,
+nav + .hero,
+nav + .hero-section,
+nav + .site-hero,
+nav + #home{
+  margin-top:0 !important;
+}
+
+/* make section below hero come closer */
+#home + section,
+.hero + section,
+.hero-section + section,
+.site-hero + section,
+.banner + section,
+header.hero + section,
+section.hero + section{
+  margin-top:20px !important;
+}
+
+@media (max-width: 991px){
+  #home,
+  .hero-wrapper,
+  .hero-section,
+  .site-hero,
+  .hero,
+  .banner,
+  header.hero,
+  section.hero{
+    min-height:auto !important;
+    padding-top:34px !important;
+    padding-bottom:30px !important;
+  }
+}
+
+@media (max-width: 640px){
+  #home,
+  .hero-wrapper,
+  .hero-section,
+  .site-hero,
+  .hero,
+  .banner,
+  header.hero,
+  section.hero{
+    padding-top:26px !important;
+    padding-bottom:24px !important;
+  }
+
+  #home::after,
+  .hero-wrapper::after,
+  .hero-section::after,
+  .site-hero::after,
+  .hero::after,
+  .banner::after,
+  header.hero::after,
+  section.hero::after{
+    opacity:.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce){
+  #home::before,
+  #home::after,
+  .hero-wrapper::before,
+  .hero-wrapper::after,
+  .hero-section::before,
+  .hero-section::after,
+  .site-hero::before,
+  .site-hero::after,
+  .hero::before,
+  .hero::after,
+  .banner::before,
+  .banner::after,
+  header.hero::before,
+  header.hero::after,
+  section.hero::before,
+  section.hero::after,
+  .hero-card,
+  .hero-visual,
+  .hero-media,
+  .preview-card,
+  .logo-card{
+    animation:none !important;
+  }
+}

@@ -1,0 +1,44 @@
+﻿# Dependencies
+node_modules/
+dist/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+secrets.json
+
+# Backups
+*backup*
+*.bak
+*.old
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+
+# Temporary import and demo pages
+admin/sample-events.html
+admin/sample-import.html
+demo-data.html
+demo-public.html
+js/sample-events-v69.js
+js/sample-import-v68.js
+js/demo-data.js
+js/public-demo-v67.js
+
+# Temporary installers
+*.ps1
+*.zip
+*.rar
+*.log

@@ -1,0 +1,69 @@
+/* CS Connect responsive design layer: existing functionality is unchanged. */
+:root{--cs-glow:#51d7ff;--cs-blue:#377cff;--cs-line:#253954;--cs-surface:#101c2e;--cs-ease:cubic-bezier(.2,.75,.25,1)}
+*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;min-width:0;overflow-wrap:break-word}img,video,canvas,svg{max-width:100%}img,video{height:auto}button,input,select,textarea{max-width:100%;font:inherit}button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cs-glow);outline-offset:3px}h1,h2,h3,p{overflow-wrap:anywhere}main,section,article,.wrap,.grid,.portal-content,.portal-panel,.management-record-info{min-width:0} .wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto}.grid>*{min-width:0}.btn,button,.card,.portal-panel,.portal-stat,.management-record,.event-card,.person,.cs-inquiry-card{transition:background-color .22s var(--cs-ease),border-color .22s var(--cs-ease),box-shadow .25s var(--cs-ease),transform .22s var(--cs-ease)}.btn,button{cursor:pointer}.btn:active,button:active{transform:translateY(1px)}.card,.portal-panel,.portal-stat,.event-card,.person{border-radius:16px}.header{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.hero h1{font-size:clamp(2.4rem,6vw,5rem);line-height:1.08;letter-spacing:-.045em}.section h2,.section-head h2{font-size:clamp(1.65rem,3.5vw,2.7rem);letter-spacing:-.025em}.hero-art{isolation:isolate}.hero-art::after{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,#377cff20,transparent 68%);pointer-events:none;z-index:-1;animation:cs-pulse 8s ease-in-out infinite}.cs-public-toggle,.cs-sidebar-toggle{display:none}.cs-scroll-table{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}.cs-scroll-table table{min-width:520px}.cs-scroll-table:focus-visible{outline:2px solid var(--cs-glow)}dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}dialog[open]{animation:cs-dialog-in .24s var(--cs-ease) both}dialog::backdrop{background:#030710bd;backdrop-filter:blur(5px)}.cs-reveal-ready{animation:cs-enter .5s var(--cs-ease) both}.cs-sidebar-shade{display:none}.cs-sidebar-shade[hidden]{display:none!important}.portal-content,.portal-panel,.management-dialog,.management-field{max-width:100%}.management-actions,.management-toolbar,.portal-list-row,.actions,.filters{flex-wrap:wrap}.management-record-info{overflow-wrap:anywhere}.portal-stat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}.portal-panel input,.portal-panel textarea,.management-field input,.management-field textarea{min-width:0}.cs-footer a{overflow-wrap:anywhere}
+@keyframes cs-enter{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes cs-dialog-in{from{opacity:.25;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}@keyframes cs-pulse{50%{opacity:.5;transform:scale(1.08)}}
+@media(hover:hover) and (pointer:fine){.btn:hover{box-shadow:0 8px 26px #377cff35;transform:translateY(-2px)}.card:hover,.event-card:hover,.person:hover,.portal-stat:hover{border-color:#51d7ff66;box-shadow:0 10px 34px #0003;transform:translateY(-3px)}}
+@media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-grid{gap:24px}.portal-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.wrap{width:calc(100% - 32px)}.hero-grid{grid-template-columns:minmax(0,1fr)!important}.hero-art{min-height:240px;max-height:340px;width:100%}.grid.three,.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}.section{padding-block:48px}.header .nav{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.header .brand{min-width:0;max-width:75%}.header .brand img{max-width:100%;object-fit:contain}.cs-public-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#fff;background:#12233a;border:1px solid var(--cs-line);border-radius:10px}.header .menu.cs-managed-menu{display:none!important;flex-basis:100%;width:100%;flex-direction:column;align-items:stretch;gap:5px;padding:12px;border:1px solid var(--cs-line);border-radius:14px;background:#101c2e}.header .menu.cs-managed-menu.cs-menu-open{display:flex!important;animation:cs-dialog-in .2s both}.header .menu.cs-managed-menu a{display:block;padding:12px;min-height:44px}.portal-page{display:block!important}.portal-page .portal-main,.portal-page .portal-shell,.portal-page .portal-workspace{margin-left:0!important;width:100%!important;min-width:0;grid-template-columns:minmax(0,1fr)!important}.portal-page #portalSidebar,.cs-mobile-admin-sidebar{position:fixed!important;top:0;bottom:0;left:0;width:min(290px,85vw)!important;height:100dvh;overflow:auto;z-index:1100;transform:translateX(-105%);transition:transform .26s var(--cs-ease);visibility:hidden;background:#101a2b}.portal-page #portalSidebar.cs-mobile-open,.cs-mobile-admin-sidebar.cs-mobile-open{transform:translateX(0)!important;visibility:visible}.cs-sidebar-shade:not([hidden]){display:block;position:fixed;inset:0;background:#030710a8;z-index:1099;border:0;width:100%;height:100%;border-radius:0}.cs-sidebar-toggle{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 12px;background:#152944;color:#fff;border:1px solid var(--cs-line);border-radius:9px}.portal-page #portalMenu.cs-original-menu{display:none!important}.portal-page #portalContent{width:100%;min-width:0;padding:16px!important}.portal-page .portal-topbar{flex-wrap:wrap;gap:10px;padding:12px!important}.management-record{flex-wrap:wrap;align-items:flex-start}.management-actions{max-width:100%}.department-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.cs-mobile-admin-main{margin-left:0!important;width:100%!important;min-width:0}.cs-mobile-admin-layout{display:block!important}.cs-mobile-admin-toggle{margin:12px}.login-box{width:min(100% - 24px,480px);margin-inline:auto}.login-page{min-height:100dvh;padding:12px}}
+@media(max-width:520px){.wrap{width:calc(100% - 24px)}.grid.three,.grid.four,.portal-stat-grid{grid-template-columns:minmax(0,1fr)!important}.hero h1{font-size:clamp(2rem,10vw,3.1rem)}.hero-art{min-height:220px}.actions>.btn{flex:1 1 100%;text-align:center;justify-content:center}.contact.card{padding:24px 16px}.portal-panel,.portal-stat,.management-record{padding:14px!important}.management-toolbar>*{max-width:100%;min-width:0}.management-actions button{min-height:42px}.portal-page input,.portal-page select,.portal-page textarea,dialog input,dialog select,dialog textarea,.login-page input,.login-page select{font-size:16px!important}.cs-inquiry-dialog{padding:16px}.cs-footer,.footer{overflow-wrap:anywhere}.portal-list-row{gap:8px}.portal-page #portalContent{padding:12px!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.cs-reveal-ready{animation:none!important}}
+/* CS CONNECT - MOBILE MENU ICON FIX */
+
+.cs-hamburger {
+    font-size: 0 !important;
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(55,124,255,.08);
+    border: 1px solid rgba(81,215,255,.18);
+    border-radius: 10px;
+    cursor: pointer;
+    color: #ffffff;
+}
+
+.cs-hamburger::before {
+    content: "";
+    display: block;
+    width: 23px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    box-shadow:
+        0 -7px 0 currentColor,
+        0 7px 0 currentColor;
+    transition: .25s ease;
+}
+
+.cs-hamburger:hover {
+    background: rgba(55,124,255,.2);
+    border-color: #51d7ff;
+}
+
+.cs-hamburger[aria-expanded="true"]::before {
+    transform: rotate(90deg);
+    color: #51d7ff;
+}
+
+
+/* MOBILE MENU ONLY */
+
+@media screen and (min-width: 901px) {
+    .cs-hamburger {
+        display: none !important;
+    }
+}
+
+@media screen and (max-width: 900px) {
+    .cs-hamburger {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        font-size: 0 !important;
+    }
+}
+

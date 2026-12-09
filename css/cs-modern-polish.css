@@ -1,0 +1,47 @@
+/* CS Connect: shared modern polish, after existing styles */
+:root{--cs-polish-gap:clamp(12px,2vw,24px);--cs-polish-radius:18px;--cs-polish-ease:cubic-bezier(.2,.75,.25,1)}
+.portal-main,#portalContent,#live-root,.editor-grid,.editor-form,.cs55-record-grid,.portal-heading{min-width:0}
+.portal-topbar,.mast-inner,.row-actions,.savebar,.cs55-toolbar{align-items:center;gap:12px}
+.portal-heading h2,.intro h1,.tile h2{line-height:1.18;letter-spacing:-.025em;text-wrap:balance}
+.portal-heading h2{margin:0}
+.portal-footer{padding-block:20px;text-align:center}
+.portal-nav{align-items:center;gap:12px;text-align:start;min-height:44px}
+.quick-access-grid,.stats-grid,.cs55-record-grid,.editor-grid,.cs-archive-grid,.event-grid,.board-grid{gap:var(--cs-polish-gap)}
+.quick-access,.stat-card,.portal-card,.tile,.editor-row,.cs-archive-card{min-width:0;border-radius:var(--cs-polish-radius)!important;transition:transform .24s var(--cs-polish-ease),box-shadow .24s ease,border-color .24s ease}
+.portal-page .quick-access,.portal-page .stat-card,.editor-grid .tile,.editor-row{box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.editor-form label,.cs55-field{display:grid;gap:7px;min-width:0}
+.editor-form,.event-editor-form{gap:16px}
+button,.btn,.portal-nav,input,textarea,select{transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease,transform .2s var(--cs-polish-ease)}
+button:not(:disabled):active,.btn:active{transform:scale(.98)}
+:where(button,a,input,select,textarea):focus-visible{outline:2px solid #60a5fa!important;outline-offset:3px}
+:where(input,textarea,select):focus{border-color:#60a5fa}
+:where(.cs-archive-card,.event-card,.board-card) img{object-fit:cover}
+@media (hover:hover) and (pointer:fine){
+.quick-access:hover,.stat-card:hover,.cs-archive-card:hover,.event-card:hover,.board-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(0,0,0,.18);border-color:rgba(96,165,250,.45)}
+.portal-nav:hover,.btn:hover{filter:brightness(1.08)}
+}
+@keyframes csPolishEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes csPolishDialog{from{opacity:0;scale:.97}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:no-preference){
+#portalContent,.intro,.portal-welcome{animation:csPolishEnter .38s var(--cs-polish-ease) both}
+dialog[open]{animation:csPolishDialog .25s var(--cs-polish-ease) both}
+}
+dialog::backdrop{background:rgba(3,8,20,.72);backdrop-filter:blur(7px)}
+@media(max-width:768px){
+.portal-topbar{display:flex;flex-wrap:wrap;gap:10px;padding:12px!important}
+.portal-heading{flex:1 1 160px}.portal-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.portal-heading h2{font-size:clamp(20px,5vw,28px)!important}
+.portal-main,#portalContent,#live-root{max-width:100%;min-width:0}
+.portal-page .quick-access-grid,.portal-page .stats-grid,.cs55-record-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important;gap:12px!important}
+.editor-grid:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+.editor-grid>*{min-width:0}.editor-row{padding:12px!important}
+#sections{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.cs55-toolbar,.row-actions,.savebar{flex-wrap:wrap}
+.cs55-toolbar>*{min-width:0;max-width:100%}
+.editor-form input:not([type=checkbox]):not([type=radio]),.editor-form textarea,.editor-form select,.cs55-field input,.cs55-field select,.cs55-field textarea{width:100%;min-width:0;font-size:16px!important}
+button,.btn{min-height:44px;touch-action:manipulation}
+.table-wrap{max-width:100%;overflow-x:auto}
+dialog{max-width:calc(100vw - 24px)!important;max-height:90vh;max-height:90dvh;overflow:auto}
+.cs-archive-grid,.event-grid,.board-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
