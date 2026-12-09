@@ -45,22 +45,19 @@ function renderEventPhotos(){
  host.classList.add('cs-floating-gallery');host.replaceChildren();
  const rows=(Array.isArray(cms['public-gallery']?.items)?cms['public-gallery'].items:[]).filter(r=>r&&typeof r.image==='string'&&r.image.startsWith(window.CSConfig.url+'/storage/v1/object/public/cs-public-images/'));
  if(!rows.length){empty(host,'Gallery photographs will appear here when published.');return;}
- let dialog=document.getElementById('cs-floating-photo-dialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='cs-floating-photo-dialog';dialog.setAttribute('aria-label','Gallery photo viewer');document.body.append(dialog);dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});}
-
  host.classList.add('cs-gallery-compact');
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const slots=Math.min(8,rows.length);let offset=0,paused=motion.matches,changing=false,viewer=0,timer=null;
+ const slots=Math.min(8,rows.length);let offset=0,changing=false,timer=null;
  const oldControls=document.getElementById('cs-gallery-controls');if(oldControls)oldControls.remove();
  const controls=make('div');controls.id='cs-gallery-controls';host.after(controls);
- const prev=make('button','‹ Previous','btn outline'),next=make('button','Next ›','btn outline'),pause=make('button',paused?'Play':'Pause','btn outline'),count=make('span');count.setAttribute('aria-live','polite');
- for(const b of [prev,next,pause])b.type='button';controls.append(prev,count,next,pause);
+ const prev=make('button','‹ Previous','btn outline'),next=make('button','Next ›','btn outline'),count=make('span');count.setAttribute('aria-live','polite');
+ for(const b of [prev,next])b.type='button';controls.append(prev,count,next);
  const cards=[];
- function showPhoto(i){viewer=(i+rows.length)%rows.length;dialog.replaceChildren();const panel=make('div',null,'cs-fg-view');const actions=make('div',null,'cs-fg-actions');const back=make('button','‹ Previous'),forward=make('button','Next ›'),close=make('button','Close');for(const b of [back,forward,close])b.type='button';back.onclick=()=>showPhoto(viewer-1);forward.onclick=()=>showPhoto(viewer+1);close.onclick=()=>dialog.close();actions.append(back,close,forward);panel.append(actions);const large=image(rows[viewer].image,'Gallery photograph '+(viewer+1));if(large)panel.append(large);dialog.append(panel);if(!dialog.open)dialog.showModal();close.focus();}
- for(let i=0;i<slots;i++){const card=make('article',null,'cs-fg-card');card.style.setProperty('--float-delay',(-i*.91)+'s');card.style.setProperty('--float-time',(6+(i%4)*.7)+'s');const b=make('button',null,'cs-fg-photo');b.type='button';b.onclick=()=>showPhoto((offset+i)%rows.length);card.append(b);host.append(card);cards.push({card,b});}
- function paint(){for(let i=0;i<cards.length;i++){const j=(offset+i)%rows.length;const {b}=cards[i];const pic=image(rows[j].image,'Society gallery photo '+(j+1));b.replaceChildren();if(pic){pic.loading='lazy';b.append(pic);}b.setAttribute('aria-label','View gallery photo '+(j+1));}count.textContent=rows.length+' photos';}
+ for(let i=0;i<slots;i++){const card=make('article',null,'cs-fg-card');card.style.setProperty('--float-delay',(-i*.91)+'s');card.style.setProperty('--float-time',(6+(i%4)*.7)+'s');const b=make('div',null,'cs-fg-photo');b.style.setProperty('cursor','default','important');card.append(b);host.append(card);cards.push({card,b});}
+ function paint(){for(let i=0;i<cards.length;i++){const j=(offset+i)%rows.length;const {b}=cards[i];const pic=image(rows[j].image,'Society gallery photo '+(j+1));b.replaceChildren();if(pic){pic.loading='lazy';b.append(pic);}}count.textContent=rows.length+' photos';}
  function move(dir){if(changing||rows.length<=slots)return;changing=true;const delay=motion.matches?0:350;for(const {card} of cards)card.classList.add('cs-fg-changing');setTimeout(()=>{offset=(offset+dir*slots+rows.length)%rows.length;paint();requestAnimationFrame(()=>{for(const {card} of cards)card.classList.remove('cs-fg-changing');changing=false;});},delay);}
- function schedule(){clearInterval(timer);if(!paused&&rows.length>slots)timer=setInterval(()=>{if(document.hidden||dialog.open||host.matches(':hover')||host.contains(document.activeElement)||controls.contains(document.activeElement))return;move(1);},4000);}
- prev.onclick=()=>move(-1);next.onclick=()=>move(1);pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Play':'Pause';schedule();};if(rows.length<=slots)controls.hidden=true;
+ function schedule(){clearInterval(timer);if(!motion.matches&&rows.length>slots)timer=setInterval(()=>{if(document.hidden)return;move(1);},4000);}
+ prev.onclick=()=>move(-1);next.onclick=()=>move(1);if(rows.length<=slots)controls.hidden=true;
  paint();schedule();
 
 }
