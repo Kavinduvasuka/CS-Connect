@@ -1,0 +1,46 @@
+name: CS Connect Automated Tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cs-smoke-tests
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start local copy of website
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/cs-server.log 2>&1 &
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8000/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Run read-only smoke tests
+        run: npx playwright test tests/cs-smoke.spec.cjs --workers=2 --timeout=45000 --reporter=html,list
+        env:
+          CS_TEST_URL: http://127.0.0.1:8000/
+          PLAYWRIGHT_HTML_OPEN: never
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cs-test-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 7
