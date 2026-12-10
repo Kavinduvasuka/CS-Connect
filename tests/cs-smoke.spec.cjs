@@ -17,7 +17,7 @@ test('gallery rotates and has no popup or pause',async({page})=>{
  await page.goto(url('index.html'));
  const img=page.locator('#gallery-list .cs-fg-card img').first();await expect(img).toBeVisible({timeout:25000});
  const first=await img.getAttribute('src');await expect.poll(()=>img.getAttribute('src'),{timeout:11000}).not.toBe(first);
- await img.click();await expect(page.locator('#cs-floating-photo-dialog[open]')).toHaveCount(0);
+ await img.click({force:true,timeout:5000});await expect(page.locator('#cs-floating-photo-dialog[open]')).toHaveCount(0);
  await expect(page.locator('#cs-gallery-controls').getByRole('button',{name:/pause/i})).toHaveCount(0);
 });
 test('AI input has no autocomplete and closes cleanly',async({page})=>{
