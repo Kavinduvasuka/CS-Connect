@@ -1246,157 +1246,26 @@ add('Budget Reports',budgetAccounts);
  if(eventHead){for(const [key,name] of [['event_tasks','Event tasks'],['event_committees','Committees'],['event_resources','Resources'],['event_milestones','Milestones']])mod(key,name,true)}
  if(leader||['marketing','designer','social-media'].includes(p.role))add(leader?'Artwork approvals':p.role==='social-media'?'Approved artwork':'Artwork workspace',()=>mountArtwork(root,'tasks'));
  if(p.role==='designer')add('Brand library',()=>mountArtwork(root,'assets'));
- if(p.role==='social-media')add('Caption studio',async()=>{
-
-    el('h2','AI Caption Studio');
-
-    el('p','Generate professional social media captions with Gemini.');
-
-    const section=el('section','');
-
-    const briefLabel=el('label','Caption Brief',section);
-
-    const brief=el('textarea','',briefLabel);
-
-    brief.rows=5;
-    brief.maxLength=2000;
-    brief.placeholder='Describe your event, date, venue and audience.';
-    brief.style.width='100%';
-
-    function dropdown(label,values){
-
-        const l=el('label',label,section);
-        const s=el('select','',l);
-
-        for(const [value,title] of values){
-
-            const o=el('option',title,s);
-            o.value=value;
-        }
-
-        return s;
-    }
-
-    const platform=dropdown('Platform',[
-        ['instagram','Instagram'],
-        ['facebook','Facebook'],
-        ['tiktok','TikTok'],
-        ['whatsapp','WhatsApp']
-    ]);
-
-    const language=dropdown('Language',[
-        ['English','English'],
-        ['Sinhala','Sinhala'],
-        ['Tamil','Tamil']
-    ]);
-
-    const generate=el('button','Generate AI Caption',section);
-    generate.type='button';
-
-    const feedback=el('p','',section);
-
-    el('h3','Generated Caption');
-
-    const output=el('textarea','');
-
-    output.rows=8;
-    output.readOnly=true;
-    output.style.width='100%';
-
-    output.placeholder='Your generated caption will appear here.';
-
-    const copy=el('button','Copy Caption');
-
-    copy.disabled=true;
-
-    copy.onclick=async()=>{
-
-        try{
-
-            await navigator.clipboard.writeText(output.value);
-
-            status('Caption copied successfully.');
-
-        }catch(e){
-
-            output.select();
-            status('Select and copy the caption manually.');
-        }
-    };
-
-    generate.onclick=async()=>{
-
-        if(!brief.value.trim()){
-
-            feedback.style.color='#fca5a5';
-            feedback.textContent='Please enter your caption brief.';
-            return;
-        }
-
-        generate.disabled=true;
-
-        generate.textContent='Generating caption...';
-
-        feedback.style.color='#38bdf8';
-        feedback.textContent='Gemini is preparing your caption.';
-
-        output.value='';
-        copy.disabled=true;
-
-        try{
-
-            const {data,error}=await db.functions.invoke(
-                'cs-caption-v51',{
-                    body:{
-                        prompt:brief.value.trim(),
-                        platform:platform.value,
-                        language:language.value
-                    }
-                }
-            );
-
-            if(error){
-
-                let message=error.message;
-
-                try{
-
-                    const detail=await error.context.json();
-
-                    message=detail.error||message;
-
-                }catch(_){}
-
-                throw Error(message);
-            }
-
-            if(data?.error)
-                throw Error(data.error);
-
-            if(!data?.caption)
-                throw Error('No caption returned.');
-
-            output.value=data.caption;
-
-            copy.disabled=false;
-
-            feedback.style.color='#6ee7b7';
-
-            feedback.textContent='Caption generated successfully!';
-
-        }catch(e){
-
-            feedback.style.color='#fca5a5';
-
-            feedback.textContent='Unable to generate caption: '+e.message;
-
-        }finally{
-
-            generate.disabled=false;
-
-            generate.textContent='Generate AI Caption';
-        }
-    };
+ if(p.role==='social-media')add('AI Caption Studio',async()=>{
+ const section=el('article','');el('h2','AI Caption Studio',section);el('p','Upload a poster or image and let Gemini create a social media caption. An optional brief helps clarify event details.',section);
+ const uploadLabel=el('label','Upload image (JPG, PNG, WebP — up to 4 MB)',section);
+ const upload=el('input','',uploadLabel);upload.type='file';upload.accept='image/jpeg,image/png,image/webp';
+ const preview=el('img','',section);preview.alt='Selected artwork preview';preview.hidden=true;preview.style.cssText='width:100%;max-height:330px;object-fit:contain;border-radius:12px;margin:10px 0;background:#091320';
+ const feedback=el('p','',section);feedback.setAttribute('role','status');
+ let image=null,reading=false,selection=0;
+ upload.onchange=async()=>{const version=++selection;image=null;preview.hidden=true;preview.removeAttribute('src');feedback.textContent='';const file=upload.files[0];if(!file){reading=false;return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4*1024*1024){upload.value='';reading=false;feedback.textContent='Use a JPG, PNG or WebP image under 4 MB.';return}reading=true;try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});if(version!==selection)return;image={mimeType:file.type,data:String(data).split(',')[1]};preview.src=String(data);preview.hidden=false;feedback.textContent='Image ready.'}catch{if(version===selection)feedback.textContent='Image could not be read.'}finally{if(version===selection)reading=false}};
+ const brief=el('textarea','',el('label','Additional details (optional)',section));brief.rows=3;brief.maxLength=2000;brief.placeholder='Event name, date, venue or preferred tone';brief.style.width='100%';
+ function dropdown(label,values){const select=el('select','',el('label',label,section));for(const [value,title] of values)el('option',title,select).value=value;return select}
+ const platform=dropdown('Platform',[['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['whatsapp','WhatsApp']]);
+ const language=dropdown('Language',[['English','English'],['Sinhala','Sinhala'],['Tamil','Tamil']]);
+ const generate=el('button','Generate AI Caption',section);generate.type='button';
+ const result=el('article','');el('h3','Generated caption',result);const output=el('textarea','',result);output.rows=9;output.style.width='100%';output.placeholder='Your caption will appear here.';
+ const copy=el('button','Copy Caption',result);copy.type='button';copy.disabled=true;copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.value);status('Caption copied.')}catch{output.select();status('Select and copy manually.')}};
+ const history=el('article','');el('h3','My Caption History',history);const refresh=el('button','Refresh history',history);refresh.type='button';const list=el('div','',history);
+ async function loadHistory(){list.replaceChildren();try{const rows=await checked(db.from('ai_caption_history').select('id,platform,prompt,caption,created_at').eq('created_by',identity.id).order('created_at',{ascending:false}).limit(100));if(!rows.length)el('p','No generated captions yet.',list);for(const row of rows){const item=el('details','',list);item.style.cssText='padding:12px;border-bottom:1px solid #34465b';el('summary',row.platform+' · '+new Date(row.created_at).toLocaleString('en-LK',{timeZone:'Asia/Colombo'}),item);const body=el('p',row.caption,item);body.style.whiteSpace='pre-wrap';const use=el('button','Use caption',item);use.type='button';use.onclick=()=>{output.value=row.caption;copy.disabled=false;output.focus()}}}catch(e){el('p','History unavailable: '+e.message,list)}}
+ refresh.onclick=loadHistory;
+ generate.onclick=async()=>{if(reading||(!image&&!brief.value.trim())){feedback.textContent='Upload an image or enter additional details.';return}generate.disabled=true;upload.disabled=true;generate.textContent='Generating…';feedback.textContent='Gemini is preparing your caption.';try{const {data,error}=await db.functions.invoke('cs-caption-v51',{body:{prompt:brief.value.trim(),platform:platform.value,language:language.value,...(image?{image}:{})}});if(error){let message=error.message;try{message=(await error.context.json()).error||message}catch{}throw Error(message)}if(!data?.caption)throw Error(data?.error||'No caption returned');output.value=data.caption;copy.disabled=false;feedback.textContent=data.history_saved?'Caption generated and saved to history.':'Caption generated, but history save was not confirmed.';await loadHistory()}catch(e){feedback.textContent='Unable to generate caption: '+e.message}finally{generate.disabled=false;upload.disabled=false;generate.textContent='Generate AI Caption'}};
+ await loadHistory();
 });
 
 if(leader||secretary)mod('email_templates','Email templates',true);
