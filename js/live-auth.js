@@ -159,8 +159,8 @@ async function dashboard53(){
  menu.onclick=()=>menu.setAttribute('aria-expanded',String(sidebar.classList.toggle('v53-open')));
  function mod(key,label,writer,fields){const d=modules.find(x=>x[0]===key);if(!d)throw Error('Missing module '+key);add(label,()=>v5Module(p,[key,label,d[2],writer? [p.role]:[],fields||d[4]],el('div','')))}
  const admin=p.role==='super_admin', leader=admin||L.includes(p.role), secretary=S.includes(p.role), finance=F.includes(p.role), eventHead=E.includes(p.role), exec=p.role!=='member';
- add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(finance)await financeDashboard82(root);await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
- if(finance)add('Financial Dashboard',()=>financeDashboard82(root));
+ add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(finance||admin)await financeDashboard82(root);await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
+ if(finance||admin)add('Financial Dashboard',()=>financeDashboard82(root));
  if(leader||secretary)add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin){add('Executive accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
  if(leader&&!admin)add('Executive accounts',async()=>{
