@@ -147,6 +147,13 @@ async function financeDashboard82(host,canSend=true){
  month.onchange=refresh;send.onclick=async()=>{if(!canSend)return;if(!displayed||displayed!==month.value||!confirm('Send '+displayed+' financial summary to all active Presidents and Vice Presidents?'))return;send.disabled=true;try{const x=await adminInvoke56({body:{action:'finance_summary',month:displayed}});if(!x.ok)throw Error(x.error);feedback.textContent='Financial summary sent to '+x.recipients+' leadership account(s) via Notifications.'}catch(e){feedback.textContent=e.message}finally{send.disabled=false}};await refresh();
 }
 
+async function designationManager83(host){
+ const box=el('section','',host);el('h2','Role & Designation Management',box);el('p','Manage public board designations. Deactivation prevents new selections; existing historical names remain. Login permission roles are separate.',box);
+ const f=el('form','',box),name=el('input','',el('label','New designation',f));name.required=true;name.maxLength=150;const save=el('button','+ Add Role',f);save.type='submit';const msg=el('p','',box),records=el('div','',box);
+ async function refresh(){records.replaceChildren();const rows=await checked(db.from('society_designations').select('id,name,active').order('name'));for(const row of rows){const c=el('article','',records);el('h3',row.name,c);el('p',row.active?'Active':'Inactive / historical',c);btn('Edit name',async()=>{const next=prompt('Correct or rename designation. Existing board records retain their saved historical names.',row.name);if(next===null)return;if(!next.trim()||next.trim().length>150)throw Error('Enter a valid name.');await checked(db.from('society_designations').update({name:next.trim()}).eq('id',row.id).select('id').single());await refresh()},c);btn(row.active?'Deactivate':'Reactivate',async()=>{if(!confirm((row.active?'Deactivate':'Reactivate')+' '+row.name+'? Existing board records remain unchanged.'))return;await checked(db.from('society_designations').update({active:!row.active}).eq('id',row.id).select('id').single());await refresh()},c)}}
+ f.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await checked(db.from('society_designations').insert({name:name.value.trim()}));f.reset();msg.textContent='Designation added.';await refresh()}catch(e){msg.textContent=e.message}finally{save.disabled=false}};btn('Refresh',refresh,box);await refresh();
+}
+
 async function dashboard53(){
  const identity=await profile();if(!identity||identity.status!=='active'){go('login.html');return}
  const requested=new URLSearchParams(location.search).get('as');const acting=identity.role==='super_admin'&&requested!=='super_admin'&&roles[requested]===mode;
@@ -162,6 +169,7 @@ async function dashboard53(){
  add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(finance||leader)await financeDashboard82(root,finance||admin);await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
  if(finance||leader)add('Financial Dashboard',()=>financeDashboard82(root,finance||admin));
  if(leader||secretary)add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
+ if(admin)add('Role Management',()=>designationManager83(root));
  if(admin){add('Executive accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
  if(leader&&!admin)add('Executive accounts',async()=>{
  const f=form([['full_name','Full name'],['email','Email','email'],['university_id','University ID'],['password','Temporary password','password']],'Create executive account',async v=>{if(v.password.length<8)throw Error('Use at least 8 characters');const x=await adminInvoke56({body:{action:'create',...v,role:role.value}});if(!x.ok)throw Error(x.error);f.reset();await load();status('Account created. Share the temporary password privately. First login requires a new password. '+(x.welcome_email==='sent'?'Welcome email sent.':x.welcome_email==='not_configured'?'Welcome email not sent: SMTP secrets missing.':'Welcome email delivery not confirmed. Do not create the account again.'))});
