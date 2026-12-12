@@ -270,7 +270,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
     },c);
 }}}await load();});
  if(secretary&&!admin)add('Membership approvals',()=>members(p));
- if(leader||finance||!exec)add('Society balance',async()=>{const r=await checked(db.from('finance_settings').select('visible,approved_balance').eq('id',1).maybeSingle());if(!r||(!exec&&!r.visible)){el('p','Balance is not published.');return}el('h2',new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(r.approved_balance));if(exec)btn(r.visible?'Hide from members':'Show to members',async()=>{await checked(db.from('finance_settings').update({visible:!r.visible}).eq('id',1).select('id').single());await open(items.find(x=>x.name==='Society balance'))})});
+ if(!exec)add('Society balance',async()=>{const r=await checked(db.from('finance_settings').select('visible,approved_balance').eq('id',1).maybeSingle());if(!r||(!exec&&!r.visible)){el('p','Balance is not published.');return}el('h2',new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(r.approved_balance));if(exec)btn(r.visible?'Hide from members':'Show to members',async()=>{await checked(db.from('finance_settings').update({visible:!r.visible}).eq('id',1).select('id').single());await open(items.find(x=>x.name==='Society balance'))})});
  if(!overrides('events'))mod('events','Events',leader||eventHead);
  for(const [key,name] of overrideModules){const perm=overrides(key);if(perm?.view){const def=modules.find(x=>x[0]===key);if(def)add(name,()=>customRecords84(key,name,def[4],perm))}}
  if(finance)add('AI Assistant',async()=>{
