@@ -235,7 +235,7 @@ async function dashboard53(){
  const overrides=key=>roleOverride85(p,key);const allowed=key=>overrides(key)?.view!==false;const overrideModules=[['events','Events'],['documents','Documents'],['important_dates','Calendar'],['transactions','Income & Expenses']];
  add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(allowed('notices'))await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
  if((finance||leader)&&allowed('transactions'))add('Financial Dashboard',()=>financeDashboard82(root,finance||admin,false));
- else add('Financial Dashboard',()=>pendingIncome97(root));
+ else if(exec)add('Financial Dashboard',()=>pendingIncome97(root));
  if((finance||admin)&&allowed('transactions'))add('Pending Income',()=>pendingIncome97(root,true,true));
  if((leader||secretary)&&allowed('notices'))add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin)add('Roles',()=>designationManager83(root));
