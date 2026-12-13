@@ -684,6 +684,23 @@ if(finance){
         }
 
         btn('Add Income',()=>entry('income'));
+        btn('Add Pending Income',async()=>{
+            root.replaceChildren();
+            el('h2',eventName);
+            el('h3','Add Pending Income');
+            el('p','Expected payment only. The actual balance changes when marked as received.');
+            btn('Back',()=>ledger(eventId,eventName));
+            const f=form([['title','Income Source'],['amount','Amount (LKR)','number'],['due_on','Payment Due Date','date']],'Save Pending Income',async v=>{
+                const amount=Number(v.amount);
+                if(!v.title.trim()||!Number.isFinite(amount)||amount<=0)throw Error('Enter valid details and amount.');
+                await checked(db.from('transactions').insert({title:v.title.trim(),amount,kind:'income',event_id:eventId,status:'pending',major_expense:false,due_on:v.due_on||null}));
+                await ledger(eventId,eventName);
+                status('Pending income saved. Actual balance unchanged.');
+            });
+            f.querySelector('[name="amount"]').min='0.01';
+            f.querySelector('[name="amount"]').step='0.01';
+            f.querySelector('[name="due_on"]').required=false;
+        });
         btn('Add Expense',()=>entry('expense'));
 
         if(!eventId){
