@@ -186,7 +186,7 @@ async function customDashboard84(p,role){
  const nav=document.querySelector('#portalNavigation'),title=document.querySelector('#pageTitle');document.querySelector('#sidebarRole').textContent=role.name;document.querySelector('.sidebar-profile small').textContent=p.full_name;document.querySelector('#sidebarAvatar').textContent=p.full_name[0];document.querySelector('#topAvatar').textContent=p.full_name[0];const items=[];function add(label,fn){const b=el('button',label,nav);b.className='portal-nav';b.dataset.icon=csGlobalIcon(label);const open=async()=>{try{nav.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));title.textContent=label;root.replaceChildren();status('');await fn()}catch(e){status(e.message)}};b.onclick=open;items.push(open)}
  add('Dashboard',async()=>{el('h2','Welcome, '+p.full_name);el('p',role.name+' | CS Connect');if(role.permissions?.notices?.view)await noticeBoard81(root)});
  if(role.permissions?.notices?.view)add('Notice Board',()=>noticeBoard81(root));
- add('Financial Dashboard',()=>pendingIncome97(root));
+
  for(const [key,label] of [['events','Events'],['documents','Documents'],['important_dates','Calendar'],['transactions','Income & Expenses']]){const perm=role.permissions?.[key];if(!perm?.view)continue;const def=modules.find(x=>x[0]===key);if(def)add(label,()=>customRecords84(key,label,def[4],perm))}
  add('My Attendance',()=>ownAttendance101(root,p.id));
  add('Notifications',()=>notificationCenter93(p.id));watchNotifications93(p.id);
