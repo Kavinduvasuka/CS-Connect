@@ -127,13 +127,15 @@ async function noticeBoard81(host,editable=false,roleTarget=false){
  if(editable)btn('+ Add notice',()=>edit(),board);btn('Refresh notices',refresh,board);await refresh();
 }
 
-async function pendingIncome97(host,manage=false,details=false){
+async function pendingIncome97(host,manage=false,details=false,eventId=null,onReceipt=null){
  const section=el('section','',host);const money=n=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(Number(n));el('h2','Pending Income',section);el('p','Expected funds only • Not included in the main account until received.',section);const controls=el('div','',section),content=el('div','',section);let generation=0;
  async function refresh(){const v=++generation;const summary=await checked(db.rpc('cs_pending_income_summary97'));if(v!==generation)return;content.replaceChildren();if(!summary){el('p','Pending income unavailable.',content);return}const grid=el('div','',content);grid.className='quick-access-grid';for(const [name,value] of [['Total Pending Income',money(summary.total)],['Awaiting Payment',String(summary.count)],['Overdue Payments',String(summary.overdue)]]){const c=el('article','',grid);el('h3',name,c);el('h2',value,c)}if(!details)return;
- const rows=[];for(let offset=0;;offset+=500){const page=await checked(db.from('transactions').select('id,title,amount,due_on,event_id,pending_since,created_at').eq('kind','income').eq('status','pending').order('created_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}if(v!==generation)return;const editor=el('div','',content);
- async function edit(row=null){editor.replaceChildren();await recordForm(editor,[textf('title',true),num('amount'),date('due_on'),fk('event_id','events')],row,async values=>{if(!values.title.trim()||!Number.isFinite(Number(values.amount))||Number(values.amount)<=0)throw Error('Enter an income source and positive amount.');if(row)await checked(db.from('transactions').update(values).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());else await checked(db.from('transactions').insert({...values,kind:'income',status:'pending',major_expense:false}));await refresh();status('Pending income saved. No change to actual balance.')})}
- if(manage)btn('+ Add pending income',()=>edit(),content);if(!rows.length)el('p','No outstanding income.',content);for(const row of rows){const c=el('article','',content);el('h3',row.title,c);el('p',money(row.amount)+' • Due: '+(row.due_on||'Not specified'),c);if(manage){btn('Edit',()=>edit(row),c);btn('Mark as received',async()=>{if(!confirm('Confirm full payment of '+money(row.amount)+'? This will add it to the main society account.'))return;await checked(db.from('transactions').update({status:'approved'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());await refresh();status('Income received. Main account updated.');const balance=await checked(db.from('finance_settings').select('approved_balance').eq('id',1).single());status('Income received. Current society balance: '+money(balance.approved_balance));},c);btn('Cancel pending income',async()=>{if(!confirm('Cancel this expected payment? No actual balance will change.'))return;await checked(db.from('transactions').update({status:'rejected'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());await refresh()},c)}}}
+ const rows=[];for(let offset=0;;offset+=500){let query=db.from('transactions').select('id,title,amount,due_on,event_id,pending_since,created_at').eq('kind','income').eq('status','pending');if(eventId)query=query.eq('event_id',eventId);const page=await checked(query.order('created_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}if(v!==generation)return;if(eventId)el('p','This event pending total: '+money(rows.reduce((n,r)=>n+Number(r.amount),0)),content);const editor=el('div','',content);
+ async function edit(row=null){editor.replaceChildren();await recordForm(editor,[textf('title',true),num('amount'),date('due_on'),fk('event_id','events')],row,async values=>{if(!values.title.trim()||!Number.isFinite(Number(values.amount))||Number(values.amount)<=0)throw Error('Enter an income source and positive amount.');if(row)await checked(db.from('transactions').update(values).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());else await checked(db.from('transactions').insert({...values,...(eventId?{event_id:eventId}:{}),kind:'income',status:'pending',major_expense:false}));await refresh();status('Pending income saved. No change to actual balance.')})}
+ if(manage)btn('+ Add pending income',()=>edit(),content);if(!rows.length)el('p','No outstanding income.',content);for(const row of rows){const c=el('article','',content);el('h3',row.title,c);el('p',money(row.amount)+' • Due: '+(row.due_on||'Not specified'),c);if(manage){btn('Edit',()=>edit(row),c);btn('Mark as received',async()=>{if(!confirm('Confirm full payment of '+money(row.amount)+'? This will add it to the main society account.'))return;await checked(db.from('transactions').update({status:'approved'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());if(onReceipt){await onReceipt();return}await refresh();status('Income received. Main account updated.');const balance=await checked(db.from('finance_settings').select('approved_balance').eq('id',1).single());status('Income received. Current society balance: '+money(balance.approved_balance));},c);btn('Cancel pending income',async()=>{if(!confirm('Cancel this expected payment? No actual balance will change.'))return;await checked(db.from('transactions').update({status:'rejected'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());await refresh()},c)}}}
  btn('Refresh pending income',refresh,controls);await refresh();
+ if(details){const history=el('section','',section);el('h3','Received Payment History',history);const list=el('div','',history);async function loadHistory(){list.replaceChildren();let q=db.from('transactions').select('title,amount,received_at,pending_since,due_on,event_id').eq('kind','income').eq('status','approved').not('received_at','is',null);if(eventId)q=q.eq('event_id',eventId);const rows=[];for(let offset=0;;offset+=500){const page=await checked(q.order('received_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}for(const row of rows){const c=el('article','',list);el('h3',row.title,c);el('p',money(row.amount)+' • Received '+new Date(row.received_at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}),c)}if(!rows.length)el('p','No received pending payments yet.',list);btn('Download received payments CSV',()=>downloadCSV('received-payments',rows),list)}btn('Refresh history',loadHistory,history);await loadHistory()}
+
 }
 async function financeDashboard82(host,canSend=true,canManagePending=false){
  const wrap=el('section','',host);wrap.className='cs-finance82';
@@ -328,6 +330,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
 
     for(const [value,label] of [
         ['actual','Actual Income & Expenses'],
+        ['pending','Pending Income'],
         ['budget','Estimated Budget Report']
     ]){
         const o=el('option',label,mode);
@@ -413,11 +416,11 @@ if(r.id!==identity.id && r.role!=='super_admin'){
             const targetName=
                 account.options[account.selectedIndex].text;
 
-            const budget=mode.value==='budget';
+            const budget=mode.value==='budget',pendingMode=mode.value==='pending';
 
             const x=await checked(
                 db.functions.invoke('cs-assistant',{
-                    body:{prompt:prompt.value.trim()}
+                    body:{prompt:prompt.value.trim(),mode:mode.value}
                 })
             );
 
@@ -434,6 +437,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
                 return;
             }
 
+            if(pendingMode&&x.records.some(r=>r.kind!=='income'))throw Error('Pending Income accepts income only.');
             const records=x.records.map(r=>({
                 id:crypto.randomUUID(),
                 title:r.title,
@@ -461,7 +465,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
 
             el('p',budget
                 ?'Estimated Budget Report'
-                :'Actual Financial Records',preview);
+                :pendingMode?'Pending Income':'Actual Financial Records',preview);
 
             for(const record of records){
 
@@ -484,12 +488,12 @@ if(r.id!==identity.id && r.role!=='super_admin'){
 
             el('p','Total Expenses: '+money(expenses),preview);
 
-            el('h3','Net Amount: '+
+            el('h3',(pendingMode?'Expected Income: ':'Net Amount: ')+
                 money(income-expenses),preview);
 
             el('p',budget
                 ?'This will not affect the Main Society Balance.'
-                :'This will affect the Main Society Balance.',
+                :pendingMode?'Expected income only. No balance change until received.':'This will affect the Main Society Balance.',
                 preview
             );
 
@@ -524,7 +528,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
                     const payload=records.map(r=>
                         budget?r:{
                             ...r,
-                            status:'approved',
+                            status:pendingMode?'pending':'approved',
                             major_expense:false
                         }
                     );
@@ -547,7 +551,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
 
                     el('p','Account: '+targetName,success);
 
-                    el('p','Net Amount: '+
+                    el('p',(pendingMode?'Expected Income: ':'Net Amount: ')+
                         money(income-expenses),success);
 
                     prompt.value='';
@@ -752,11 +756,15 @@ if(finance){
             }
         }
 
+        await pendingIncome97(root,true,true,eventId,()=>ledger(eventId,eventName));
         btn('Download Financial Report',async()=>{
-            downloadCSV(eventName+'-report',rows.map(r=>({
+            let q=db.from('transactions').select('*').eq('kind','income').eq('status','pending');if(eventId)q=q.eq('event_id',eventId);const pendingRows=[];for(let offset=0;;offset+=500){const page=await checked(q.order('id').range(offset,offset+499));pendingRows.push(...page);if(page.length<500)break}
+            downloadCSV(eventName+'-report',[...rows,...pendingRows].map(r=>({
                 Date:r.created_at,
                 Description:r.title,
                 Type:r.kind,
+                Status:r.status==='pending'?'Pending (not actual income)':'Actual',
+                DueDate:r.due_on||'',ReceivedDate:r.received_at||'',
                 Amount:r.amount
             })));
         });
