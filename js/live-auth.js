@@ -137,7 +137,7 @@ async function pendingIncome97(host,manage=false,details=false,eventId=null,onRe
  if(details&&showHistory){const history=el('section','',section);el('h3','Received Payment History',history);const list=el('div','',history);async function loadHistory(){list.replaceChildren();let q=db.from('transactions').select('title,amount,received_at,pending_since,due_on,event_id').eq('kind','income').eq('status','approved').not('received_at','is',null);if(eventId)q=q.eq('event_id',eventId);const rows=[];for(let offset=0;;offset+=500){const page=await checked(q.order('received_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}for(const row of rows){const c=el('article','',list);el('h3',row.title,c);el('p',money(row.amount)+' • Received '+new Date(row.received_at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}),c)}if(!rows.length)el('p','No received pending payments yet.',list);btn('Download received payments CSV',()=>downloadCSV('received-payments',rows),list)}btn('Refresh history',loadHistory,history);await loadHistory()}
 
 }
-async function financeDashboard82(host,canSend=true,canManagePending=false){
+async function financeDashboard82(host,canSend=true){
  const wrap=el('section','',host);wrap.className='cs-finance82';
  const style=el('style','',wrap);style.textContent='.cs-finance82{padding:18px!important;background:#0b182a!important;border:1px solid #304c69!important;border-radius:18px!important;margin:18px 0}.cs-finance82 .fin82-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cs-finance82 .fin82-card{min-width:0;padding:18px!important;background:linear-gradient(145deg,#183c61,#102944)!important;border:1px solid #3b6081!important;border-radius:14px!important;margin:0!important}.cs-finance82 .fin82-value{font-size:clamp(17px,2.2vw,27px);font-weight:750;overflow-wrap:anywhere;margin:10px 0 0}.cs-finance82 .fin82-charts{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:12px}.cs-finance82 .fin82-charts svg{width:100%;height:auto;display:block}.cs-finance82 .fin82-donut{width:144px;aspect-ratio:1;border-radius:50%;margin:20px auto;display:grid;place-items:center}.cs-finance82 .fin82-donut>div{width:108px;height:108px;background:#102944;border-radius:50%;display:grid;place-content:center;text-align:center;font-weight:700}.cs-finance82 .fin82-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:12px 0}.cs-finance82 .fin82-controls label{margin:0;flex:1;min-width:145px}.cs-finance82 .fin82-controls button{width:auto!important;margin:0!important}.cs-finance82 .fin82-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.cs-finance82 .fin82-track{height:8px;background:#081726;border-radius:5px;overflow:hidden;margin:5px 0 12px}.cs-finance82 .fin82-track>div{height:100%;background:#71c3ff;border-radius:5px}@media(max-width:850px){.cs-finance82 .fin82-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-finance82 .fin82-charts,.cs-finance82 .fin82-breakdown{grid-template-columns:1fr}}';
  const settings=await checked(db.from('finance_settings').select('approved_balance').eq('id',1).single());const balanceCard=el('article','',wrap);el('h3','Current Society Balance',balanceCard);el('h2',new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(Number(settings.approved_balance)),balanceCard);
@@ -158,11 +158,12 @@ async function financeDashboard82(host,canSend=true,canManagePending=false){
  displayed=m;send.disabled=false;feedback.textContent=current.length+' approved transactions in selected month.';}catch(e){if(version===generation)feedback.textContent='Financial dashboard unavailable: '+e.message}}
  month.onchange=refresh;send.onclick=async()=>{if(!canSend)return;if(!displayed||displayed!==month.value||!confirm('Send '+displayed+' financial summary to all active Presidents and Vice Presidents?'))return;send.disabled=true;try{const x=await adminInvoke56({body:{action:'finance_summary',month:displayed}});if(!x.ok)throw Error(x.error);feedback.textContent='Financial summary sent to '+x.recipients+' leadership account(s) via Notifications.'}catch(e){feedback.textContent=e.message}finally{send.disabled=false}};await refresh();
  await pendingIncome97(wrap,false,false);
+ const pendingExpenses=await checked(db.from('transactions').select('amount').eq('kind','expense').eq('status','pending').order('id').range(0,499));let expenseTotal=pendingExpenses.reduce((s,r)=>s+Number(r.amount),0);for(let offset=500;pendingExpenses.length===500;offset+=500){const page=await checked(db.from('transactions').select('amount').eq('kind','expense').eq('status','pending').order('id').range(offset,offset+499));expenseTotal+=page.reduce((s,r)=>s+Number(r.amount),0);if(page.length<500)break}card(wrap,'Pending Expenses (not deducted)',money(expenseTotal));
 }
 
 const dynamicRoleRows=new Map();
 async function loadDynamicRoles(){const rows=await checked(db.from('society_designations').select('id,name,active,login_key,permissions').order('name'));dynamicRoleRows.clear();for(const row of rows){if(row.login_key)dynamicRoleRows.set(row.login_key,row);if(row.login_key?.startsWith('custom_'))roles[row.login_key]='portals/member.html'}return rows}
-function roleName(k){return dynamicRoleRows.get(k)?.name||nice(k)}
+function roleName(k){return k==='faculty-reviewer'?'Lecturer':dynamicRoleRows.get(k)?.name||nice(k)}
 function coreDefaults85(role,key){const leadership=['president','vice-president'].includes(role),secretary=['secretary','assistant-secretary'].includes(role),finance=['treasurer','assistant-treasurer'].includes(role),controller=role==='public_page_controller',member=role==='member';let view=false,add=false,edit=false,del=false;if(key==='events'){view=true;add=leadership||finance||controller||role==='event-head';edit=leadership||controller||role==='event-head';del=leadership||role==='event-head'}if(key==='notices')view=true;if(key==='documents'){view=!member&&!controller;add=edit=del=leadership||secretary}if(key==='important_dates'){view=!member&&!controller;add=edit=del=leadership||role==='marketing'}if(key==='transactions'){view=leadership||finance;add=edit=del=finance||role==='president'}return {view,add,edit,delete:del}}
 function roleActive85(key){return dynamicRoleRows.get(key)?.active!==false}
 function roleOverride85(p,key){return p.role==='super_admin'?null:dynamicRoleRows.get(p.role)?.permissions?.[key]||null}
@@ -257,15 +258,15 @@ async function dashboard53(){
  add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(leader)await leadershipOverview101(root,name=>{const item=items.find(x=>x.name.toLowerCase()===name.toLowerCase());if(item)return open(item);status('Open the corresponding workspace from the sidebar.');},allowed('transactions'));if(allowed('notices'))await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
  if(p.role==='faculty-reviewer'){add('Financial Dashboard',()=>lecturerFinance103(root));add('Artwork Review',()=>mountArtwork(root,'tasks'));add('Ideas & Suggestions',()=>lecturerIdeas103(root,true));}
  if(leader)add('Lecturer Ideas',()=>lecturerIdeas103(root));
- if((finance||leader)&&allowed('transactions'))add('Financial Dashboard',()=>financeDashboard82(root,finance||admin,finance||admin));
+ if((finance||leader)&&allowed('transactions'))add('Financial Dashboard',()=>financeDashboard82(root,finance||admin));
  else if(exec&&p.role!=='faculty-reviewer')add('Financial Dashboard',()=>pendingIncome97(root));
 
  if((leader||secretary)&&allowed('notices'))add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin)add('Roles',()=>designationManager83(root));
- if(admin){add('Executive accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
- if(leader&&!admin)add('Executive accounts',async()=>{
- const f=form([['full_name','Full name'],['email','Email','email'],['university_id','University ID'],['password','Temporary password','password']],'Create executive account',async v=>{if(v.password.length<8)throw Error('Use at least 8 characters');const x=await adminInvoke56({body:{action:'create',...v,role:role.value}});if(!x.ok)throw Error(x.error);f.reset();await load();status('Account created. Share the temporary password privately. First login requires a new password. '+(x.welcome_email==='sent'?'Welcome email sent.':x.welcome_email==='not_configured'?'Welcome email not sent: SMTP secrets missing.':'Welcome email delivery not confirmed. Do not create the account again.'))});
- const role=el('select','',f);for(const r of Object.keys(roles).filter(x=>roleActive85(x)&&!['super_admin','member'].includes(x))){const o=el('option',roleName(r),role);o.value=r}f.insertBefore(role,f.querySelector('button'));const list=el('section','');async function load(){list.replaceChildren();const x=await adminInvoke56({body:{action:'list'}});for(const r of x.members){const c=el('article','',list);el('p',r.full_name+' | '+r.role+' | '+r.status,c);el('p','University ID: '+(r.university_id||'Not assigned'),c);
+ if(admin){add('Executive & lecturer accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
+ if(leader&&!admin)add('Executive & lecturer accounts',async()=>{
+ const f=form([['full_name','Full name'],['email','Email','email'],['university_id','University / Staff ID'],['password','Temporary password','password']],'Create executive / lecturer account',async v=>{if(v.password.length<8)throw Error('Use at least 8 characters');const x=await adminInvoke56({body:{action:'create',...v,role:role.value}});if(!x.ok)throw Error(x.error);f.reset();await load();status('Account created. Share the temporary password privately. First login requires a new password. '+(x.welcome_email==='sent'?'Welcome email sent.':x.welcome_email==='not_configured'?'Welcome email not sent: SMTP secrets missing.':'Welcome email delivery not confirmed. Do not create the account again.'))});
+ const role=el('select','',f);for(const r of Object.keys(roles).filter(x=>roleActive85(x)&&!['super_admin','member'].includes(x))){const o=el('option',roleName(r),role);o.value=r}f.insertBefore(role,f.querySelector('button'));const idField=f.querySelector('[name="university_id"]');const syncRole=()=>{idField.required=role.value!=='faculty-reviewer';};role.addEventListener('change',syncRole);syncRole();const list=el('section','');async function load(){list.replaceChildren();const x=await adminInvoke56({body:{action:'list'}});for(const r of x.members){const c=el('article','',list);el('p',r.full_name+' | '+r.role+' | '+r.status,c);el('p','University ID: '+(r.university_id||'Not assigned'),c);
 
 if(r.id!==identity.id && r.role!=='super_admin'){
 
@@ -277,13 +278,13 @@ if(r.id!==identity.id && r.role!=='super_admin'){
             throw Error('Full name is required.');
 
         const designation=prompt(
-            'Designation:\n'+B.join('\n'),
+            'Designation:\n'+[...B,'faculty-reviewer'].join('\n'),
             r.role
         );
 
         if(designation===null)return;
 
-        if(!B.includes(designation.trim()))
+        if(![...B,'faculty-reviewer'].includes(designation.trim()))
             throw Error('Invalid designation.');
 
         const y=await adminInvoke56({
