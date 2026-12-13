@@ -68,23 +68,23 @@ if(requestBody.action==="member_decision"){
  const decision_email=await sendMembershipDecision(rows[0].full_name,email,decision==="active");
  return reply({ok:true,decision,decision_email});
 }
-if(!["super_admin","president","vice-president"].includes(a?.role)||a.status!=="active")return reply({error:"President or Super Admin required"},403); const emergency=a.role==="super_admin";
+const secretary=["secretary","assistant-secretary"].includes(a?.role);if(a?.status!=="active"||(!secretary&&!["super_admin","president","vice-president"].includes(a?.role)))return reply({error:"Authorized account manager required"},403); const emergency=a.role==="super_admin";if(secretary&&!["create","delete"].includes(requestBody.action))return reply({error:"Operation not permitted for secretary"},403);if(secretary&&requestBody.action==="create"&&requestBody.role!=="member")return reply({error:"General member role required"},403);
 const b=requestBody;const roles=["president","vice-president","secretary","assistant-secretary","treasurer","assistant-treasurer","marketing","social-media","designer","event-head","public_page_controller","faculty-reviewer","member"];
 const audit=async(action,target)=>{const x=await call("/rest/v1/audit_logs",{method:"POST",body:JSON.stringify({actor,action,target})});return x.ok};
 const catalog=await call("/rest/v1/society_designations?select=login_key,name,active");if(!catalog.ok)return reply({error:"Role catalog unavailable"},502);const roleCatalog=await catalog.json();const customRoles=roleCatalog.filter(x=>/^custom_[0-9a-f]{32}$/.test(x.login_key));roles.push(...customRoles.map(x=>x.login_key));const executiveRoles=roles.filter(x=>x!=="member");const activeRoles=roles.filter(k=>roleCatalog.some(x=>x.login_key===k&&x.active));const activeExecutiveRoles=activeRoles.filter(x=>x!=="member");
 if(!emergency && !["invite","create","delete","edit","remove","reactivate","list"].includes(b.action))return reply({error:"Operation reserved for Super Admin"},403);
 if(b.action==="create"){
-if(!emergency&&!activeExecutiveRoles.includes(b.role))return reply({error:"Executive role required"},403);
+if(!emergency&&!secretary&&!activeExecutiveRoles.includes(b.role))return reply({error:"Executive role required"},403);if(secretary&&b.role!=="member")return reply({error:"General member role required"},403);
 const name=typeof b.full_name==="string"?b.full_name.trim():"", email=typeof b.email==="string"?b.email.trim():"", uid=typeof b.university_id==="string"?b.university_id.trim():"";
 if(!name||name.length>150||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||typeof b.password!=="string"||b.password.length<8||b.password.length>128||!activeRoles.includes(b.role)||uid.length>100)return reply({error:"Invalid account details"},400);
 const c=await call("/auth/v1/admin/users",{method:"POST",body:JSON.stringify({email,password:b.password,email_confirm:true,user_metadata:{full_name:name,university_id:uid||null},app_metadata:{cs_must_change_password:true}})});if(!c.ok)return reply({error:"Account creation failed. Check duplicate email, university ID and password policy."},400);const u=await c.json();
 const id=u.id||u.user?.id;if(!id)return reply({error:"Account created; check Authentication dashboard"},502);
 const update=await call("/rest/v1/profiles?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({role:b.role,status:"active"})});if(!update.ok||!(await update.json()).length){await audit("Created account pending setup",id);return reply({error:"Account created but remains pending. Assign role in member management."},409)}
-const logged=await audit("Created account: "+b.role,id);const welcome_email=b.role==="member"?"not_applicable":await sendWelcome(name,email,b.role==="faculty-reviewer"?b.role:roleCatalog.find(x=>x.login_key===b.role)?.name||b.role);return reply({ok:true,id,audit_logged:logged,welcome_email});
+const logged=await audit("Created account: "+b.role,id);const welcome_email=b.role==="member"?(secretary?await sendMembershipDecision(name,email,true):"not_applicable"):await sendWelcome(name,email,b.role==="faculty-reviewer"?b.role:roleCatalog.find(x=>x.login_key===b.role)?.name||b.role);return reply({ok:true,id,audit_logged:logged,welcome_email});
 }
 if(b.action==="delete"){
 if(typeof b.id!=="string"||!/^[0-9a-f-]{36}$/i.test(b.id)||b.id===actor)return reply({error:"Invalid or protected account"},400);
-const t=await call("/rest/v1/profiles?select=role&id=eq."+encodeURIComponent(b.id));if(!t.ok)return reply({error:"Target lookup failed"},403);const target=(await t.json())[0];if(!target||target.role==="super_admin"||(!emergency&&!executiveRoles.includes(target.role)))return reply({error:"Protected account"},403);
+const t=await call("/rest/v1/profiles?select=role&id=eq."+encodeURIComponent(b.id));if(!t.ok)return reply({error:"Target lookup failed"},403);const target=(await t.json())[0];if(!target||target.role==="super_admin"||(secretary?target.role!=="member":(!emergency&&!executiveRoles.includes(target.role))))return reply({error:"Protected account"},403);
 const d=await call("/auth/v1/admin/users/"+encodeURIComponent(b.id),{method:"DELETE"});if(!d.ok)return reply({error:"Deletion failed; account may have linked records or storage files"},409);return reply({ok:true,audit_logged:await audit("Deleted account",b.id)});
 }
 if(b.action==="complete_password"){
