@@ -56,7 +56,7 @@
         api+'/functions/v1/cs-assistant',{
             method:'POST',
             headers,
-            body:JSON.stringify({prompt:q}),
+            body:JSON.stringify({prompt:q,mode:/pending|expected|receivable|ලැබීමට/i.test(q)?'pending':/budget|estimated/i.test(q)?'budget':'actual'}),
             signal:AbortSignal.timeout(45000)
         }
     );
@@ -127,10 +127,12 @@
 
     const type=select([
         ['actual','Actual Income & Expenses'],
+        ['pending','Pending Income'],
         ['budget','Estimated Budget Report']
     ]);
 
-    if(/budget|estimated/i.test(q))
+    if(/pending|expected|receivable|ලැබීමට/i.test(q))type.value='pending';
+    else if(/budget|estimated/i.test(q))
         type.value='budget';
 
     node('small','Target account');
@@ -183,7 +185,7 @@
 
     node('small','Total expenses: '+money(expense));
 
-    node('strong','Net amount: '+money(income-expense));
+    node('strong',(currentType==='pending'?'Expected income: ':'Net amount: ')+money(income-expense));
 
     const note=node('small','');
 
@@ -215,11 +217,11 @@
         if(type.value==='budget'&&account.value==='main')
             account.value='';
 
-        save.disabled=!account.value;
+        save.disabled=!account.value||(type.value==='pending'&&expense>0);
 
         note.textContent=type.value==='budget'
             ?'Estimated amounts only. Main balance will not change.'
-            :'Actual transactions. Main Society Balance will update.';
+            :type.value==='pending'?(expense>0?'Pending income cannot include expenses.':'Expected funds only. Main balance will not change until received.'):'Actual transactions. Main Society Balance will update.';
     }
 
     type.onchange=refresh;
@@ -285,7 +287,7 @@
                     ?item
                     :{
                         ...item,
-                        status:'approved',
+                        status:currentType==='pending'?'pending':'approved',
                         major_expense:false
                     };
             });
