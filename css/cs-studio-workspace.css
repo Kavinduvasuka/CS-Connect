@@ -35,3 +35,21 @@ dialog::backdrop{background:#030811c9;backdrop-filter:blur(6px)}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}dialog[open]{animation:studioDialog .24s ease-out}.intro,.portal-heading{animation:studioEnter .35s ease-out}.studio-reveal{animation:studioEnter .45s ease-out both}}
 @media(max-width:768px){:where(button,.btn){min-height:44px;touch-action:manipulation}input:not([type=checkbox]):not([type=radio]),textarea,select{font-size:16px!important;max-width:100%}#cs-ai-panel{max-width:calc(100vw - 24px);max-height:calc(100dvh - 100px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Portal tech atmosphere: lightweight CSS-only, no changes to workflows. */
+body.portal-page.cs-v53{isolation:isolate;background:radial-gradient(ellipse at 80% 10%,#15304f,transparent 55%),#080f1d!important}
+body.portal-page.cs-v53::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(94,174,239,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(94,174,239,.09) 1px,transparent 1px),radial-gradient(circle,rgba(115,213,255,.5) 1px,transparent 2px);background-size:42px 42px,42px 42px,126px 126px;animation:portalGridDrift 24s linear infinite;opacity:.72}
+@keyframes portalGridDrift{to{background-position:42px 42px,42px 42px,126px 126px}}
+body.portal-page.cs-v53 :is(.portal-layout,.portal-main,#portalContent,#live-root){background:transparent!important;min-width:0}
+body.portal-page.cs-v53 .portal-sidebar{background:linear-gradient(180deg,#13253c,#0b1525)!important;border-right:1px solid #34516e!important}
+body.portal-page.cs-v53 .portal-topbar{background:#101e30ef!important;border-bottom:1px solid #34516e!important}
+body.portal-page.cs-v53 .portal-nav.active{background:linear-gradient(100deg,#1b5388,#24456c)!important;border-color:#5ba4e5!important;box-shadow:inset 3px 0 #7dd3fc!important}
+body.portal-page.cs-v53 #live-root :is(article,.quick-access,.stat-card){background:linear-gradient(145deg,#172b42eb,#0d1b2ded)!important;border:1px solid #527da54d!important;border-radius:14px!important;min-width:0;text-align:start}
+body.portal-page.cs-v53 #live-root .att-row{padding:10px 14px!important;margin:0!important;border-radius:10px!important}
+body.portal-page.cs-v53 #live-root .att-row[data-present=true]{background:#163f35!important;border-color:#319b73!important}
+body.portal-page.cs-v53 #live-root label[hidden]{display:none!important}
+body.portal-page.cs-v53 #live-root :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){background:#0b1829!important;border-color:#395674!important;color:#f1f6ff!important}
+body.portal-page.cs-v53 #live-root button:not(.cs-password-eye){border-radius:9px!important;max-width:100%;white-space:normal}
+@media(max-width:768px){body.portal-page.cs-v53::before{opacity:.42}body.portal-page.cs-v53 #portalContent{padding:12px!important}body.portal-page.cs-v53 #live-root .quick-access-grid{gap:10px!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))!important}}
+@media(prefers-reduced-motion:reduce){body.portal-page.cs-v53::before{animation:none!important}}
+@media print{body.portal-page.cs-v53::before{display:none!important}}
