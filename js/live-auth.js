@@ -259,7 +259,7 @@ async function dashboard53(){
  if(p.role==='faculty-reviewer'){add('Financial Dashboard',()=>lecturerFinance103(root));add('Artwork Review',()=>mountArtwork(root,'tasks'));add('Ideas & Suggestions',()=>lecturerIdeas103(root,true));}
  if(leader)add('Lecturer Ideas',()=>lecturerIdeas103(root));
  if((finance||leader)&&allowed('transactions'))add('Financial Dashboard',()=>financeDashboard82(root,finance||admin));
- else if(exec&&p.role!=='faculty-reviewer')add('Financial Dashboard',()=>pendingIncome97(root));
+ 
 
  if((leader||secretary)&&allowed('notices'))add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin)add('Roles',()=>designationManager83(root));
