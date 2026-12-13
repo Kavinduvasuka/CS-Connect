@@ -187,6 +187,7 @@ async function customDashboard84(p,role){
  if(role.permissions?.notices?.view)add('Notice Board',()=>noticeBoard81(root));
  add('Financial Dashboard',()=>pendingIncome97(root));
  for(const [key,label] of [['events','Events'],['documents','Documents'],['important_dates','Calendar'],['transactions','Income & Expenses']]){const perm=role.permissions?.[key];if(!perm?.view)continue;const def=modules.find(x=>x[0]===key);if(def)add(label,()=>customRecords84(key,label,def[4],perm))}
+ add('My Attendance',()=>ownAttendance101(root,p.id));
  add('Notifications',()=>notificationCenter93(p.id));watchNotifications93(p.id);
  add('Profile',async()=>{el('h2',p.full_name);el('p',role.name);const a=el('a','Change password');a.href='forgot-password.html'});
  document.querySelector('#logoutButton').onclick=async()=>{await checked(db.auth.signOut({scope:'local'}));go('login.html')};document.querySelector('#portalMenu').onclick=()=>document.querySelector('#portalSidebar').classList.toggle('v53-open');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{if(b.dataset.page==='notifications')items[items.length-2]();else items[items.length-1]()};await items[0]();
@@ -219,6 +220,24 @@ async function eventWorkspace96(p,section='management'){
  }
  btn('Refresh',show,top);await show();
 }
+async function leadershipOverview101(host,openPage,showFinance){
+ const section=el('section','',host);el('h2','Society Overview',section);const grid=el('div','',section);grid.className='quick-access-grid';
+ async function count(table,filter){let q=db.from(table).select('id',{count:'exact',head:true});q=filter(q);const {count,error}=await q;if(error)throw Error(error.message);return count??0}
+ function card(label,value,page){const c=el('article','',grid);el('h3',label,c);el('h2',String(value),c);if(page)btn('Open',()=>openPage(page),c)}
+ const queries=[['Active General Members','profiles',q=>q.eq('role','member').eq('status','active'),'General member accounts'],['Pending Membership Requests','profiles',q=>q.eq('role','member').eq('status','pending'),'General member accounts'],['Event Approval Pending','event_proposals',q=>q.in('status',['submitted','completion_requested']),'Event Proposals'],['Artwork Approval Pending','cs_artwork72',q=>q.eq('status','pending_approval'),'Artwork approvals'],['Designer Tasks Pending','cs_artwork72',q=>q.in('status',['assigned','in_progress','revision']),'Artwork approvals']];
+ if(showFinance){try{const balance=await checked(db.from('finance_settings').select('approved_balance').eq('id',1).single());const pending=await checked(db.rpc('cs_pending_income_summary97'));const money=n=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(Number(n));card('Current Society Balance',money(balance.approved_balance),'Financial Dashboard');card('Pending Income',money(pending.total),'Financial Dashboard')}catch(e){el('p','Financial overview unavailable: '+e.message,section)}}
+ for(const [label,table,filter,page] of queries){try{card(label,await count(table,filter),page)}catch(e){card(label,'Unavailable',page)}}
+ card('Lecturer Artwork Approval','Not configured',null);
+ try{const latest=await checked(db.from('attendance_sessions').select('id,title,saved_at').not('saved_at','is',null).order('saved_at',{ascending:false}).limit(1));if(latest.length){el('p','Latest recorded attendance: '+latest[0].title,section);for(const [group,label] of [['general','General Member'],['executive','Executive']]){const total=await count('attendance_records',q=>q.eq('session_id',latest[0].id).eq('attendance_group',group));const present=await count('attendance_records',q=>q.eq('session_id',latest[0].id).eq('attendance_group',group).eq('status','present'));card(label+' Attendance',present+' / '+total,'Attendance Overview')}}else{card('General Member Attendance','No recorded session','Attendance Overview');card('Executive Attendance','No recorded session','Attendance Overview')}}catch(e){el('p','Attendance overview unavailable: '+e.message,section)}
+}
+async function ownAttendance101(host,id){const section=el('section','',host);el('h2','My Attendance',section);el('p','Attendance is recorded by the Secretary. Your records are read-only.',section);const rows=[];for(let offset=0;;offset+=500){const page=await checked(db.from('attendance_records').select('status,recorded_at,session_id,attendance_sessions(title,starts_at)').eq('member_id',id).order('recorded_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}for(const row of rows){const c=el('article','',section);el('h3',row.attendance_sessions?.title||'Attendance session',c);el('p',new Date(row.attendance_sessions?.starts_at||row.recorded_at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}),c);const state=el('strong',nice(row.status),c);state.style.color=row.status==='present'?'#22c55e':row.status==='absent'?'#ef4444':'#eab308'}if(!rows.length)el('p','No saved attendance records.',section)}
+async function attendanceWorkspace101(host,manage){const section=el('section','',host);const body=el('div','',section);
+ async function sessions(){body.replaceChildren();el('h2',manage?'Attendance Management':'Attendance Overview',body);if(manage)btn('+ Open attendance session',async()=>{body.replaceChildren();btn('Back',sessions,body);await recordForm(body,[textf('title',true),fk('event_id','events'),dt('starts_at')],null,async v=>{if(!v.title.trim())throw Error('Session title required');await checked(db.from('attendance_sessions').insert({...v,starts_at:v.starts_at||new Date().toISOString(),closed:false}));await sessions()})},body);const rows=await checked(db.from('attendance_sessions').select('id,title,starts_at,closed,saved_at').order('starts_at',{ascending:false}).limit(500));for(const row of rows){const c=el('article','',body);el('h3',row.title,c);el('p',new Date(row.starts_at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'})+' • '+(row.closed?'Closed':row.saved_at?'Saved / Open':'Open / Not saved'),c);btn(manage?'Open attendance roster':'View attendance',()=>roster(row.id),c)}if(!rows.length)el('p','No attendance sessions.',body)}
+ async function roster(id){body.replaceChildren();btn('Back to sessions',sessions,body);const session=await checked(db.from('attendance_sessions').select('*').eq('id',id).single());el('h2',session.title,body);const records=[];for(let offset=0;;offset+=500){const page=await checked(db.from('attendance_records').select('member_id,status,attendance_group,recorded_at').eq('session_id',id).order('id').range(offset,offset+499));records.push(...page);if(page.length<500)break}const saved=new Map(records.map(r=>[r.member_id,r]));const people=[];for(let offset=0;;offset+=500){const page=await checked(db.from('profiles').select('id,full_name,university_id,role,status').order('full_name').order('id').range(offset,offset+499));people.push(...page);if(page.length<500)break}const canEdit=manage&&!session.closed;const members=people.filter(p=>p.role!=='super_admin'&&(canEdit?p.status==='active'||saved.has(p.id):saved.has(p.id)));const groupOf=p=>saved.get(p.id)?.attendance_group||(p.role==='member'?'general':'executive');const selected=new Set(records.filter(r=>r.status==='present').map(r=>r.member_id));const tabs=el('div','',body),summary=el('p','',body),list=el('div','',body);let group='general';const search=el('input','',body);search.type='search';search.placeholder='Search names / University IDs';body.insertBefore(search,list);function draw(){list.replaceChildren();const groupMembers=members.filter(p=>groupOf(p)===group);const total=groupMembers.length;const present=groupMembers.filter(p=>selected.has(p.id)).length;summary.textContent=(group==='general'?'General Members':'Executive Members')+' • '+present+' present / '+total+' • '+(total-present)+(canEdit?' unchecked':' absent or other');for(const p of groupMembers.filter(p=>(p.full_name+' '+(p.university_id||'')).toLowerCase().includes(search.value.toLowerCase()))){const row=el('article','',list);const label=el('label','',row);label.style.cssText='display:flex;align-items:center;gap:12px';const tick=el('input','',label);tick.type='checkbox';tick.style.width='auto';tick.checked=selected.has(p.id);tick.disabled=!canEdit||p.status!=='active';el('strong',p.full_name+' • '+(p.university_id||roleName(p.role)),label);if(!canEdit)el('p',nice(saved.get(p.id)?.status||'not marked'),row);tick.onchange=()=>{if(tick.checked)selected.add(p.id);else selected.delete(p.id);summary.textContent=(group==='general'?'General Members':'Executive Members')+' • '+groupMembers.filter(m=>selected.has(m.id)).length+' / '+total+' present'}}if(!groupMembers.length)el('p','No members in this group.',list)}
+ btn('General Members',()=>{group='general';draw()},tabs);btn('Executive Members',()=>{group='executive';draw()},tabs);search.oninput=draw;draw();if(canEdit){el('p','Tick present members in both groups. Unchecked active members will be saved as absent.',body);btn('Save / Update Attendance',async()=>{if(!confirm('Save both groups? Unchecked active members will be marked absent.'))return;const activeIds=members.filter(m=>m.status==='active'&&selected.has(m.id)).map(m=>m.id);const n=await checked(db.rpc('cs_save_attendance101',{sid:id,present_ids:activeIds,expected_saved_at:session.saved_at||null}));status('Attendance saved for '+n+' members.');await roster(id)},body);if(session.saved_at)btn('Close Session',async()=>{if(!confirm('Close this attendance session? No further editing after closing.'))return;await checked(db.from('attendance_sessions').update({closed:true}).eq('id',id).eq('saved_at',session.saved_at).eq('closed',false).select('id').single());await sessions()},body)}
+ btn('Download Attendance Report',()=>downloadCSV('attendance-'+session.title,records.map(r=>{const p=people.find(x=>x.id===r.member_id);return {Session:session.title,Name:p?.full_name||'',UniversityID:p?.university_id||'',Group:r.attendance_group||'',Status:r.status,RecordedAt:r.recorded_at}})),body)}
+ await sessions();
+}
 async function dashboard53(){
  const identity=await profile();if(!identity||identity.status!=='active'){go('login.html');return}
  await loadDynamicRoles();if(identity.role.startsWith('custom_')){const custom=dynamicRoleRows.get(identity.role);if(!custom?.active){await db.auth.signOut();go('login.html');return}if(mode!=='portals/member.html'){go('portals/member.html');return}return customDashboard84(identity,custom)}
@@ -233,7 +252,7 @@ async function dashboard53(){
  function mod(key,label,writer,fields){const d=modules.find(x=>x[0]===key);if(!d)throw Error('Missing module '+key);add(label,()=>v5Module(p,[key,label,d[2],writer? [p.role]:[],fields||d[4]],el('div','')))}
  const admin=p.role==='super_admin', leader=admin||L.includes(p.role), secretary=S.includes(p.role), finance=F.includes(p.role), eventHead=E.includes(p.role), exec=p.role!=='member';
  const overrides=key=>roleOverride85(p,key);const allowed=key=>overrides(key)?.view!==false;const overrideModules=[['events','Events'],['documents','Documents'],['important_dates','Calendar'],['transactions','Income & Expenses']];
- add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(allowed('notices'))await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
+ add('Dashboard',async()=>{const w=el('div','');w.className='portal-welcome';el('h2','Welcome, '+identity.full_name,w);el('p',label+' | CS Connect 8.1',w);if(leader)await leadershipOverview101(root,name=>{const item=items.find(x=>x.name.toLowerCase()===name.toLowerCase());if(item)return open(item);status('Open the corresponding workspace from the sidebar.');},allowed('transactions'));if(allowed('notices'))await noticeBoard81(root);const grid=el('div','');grid.className='quick-access-grid';for(const item of items.slice(1)){const b=el('button',item.name,grid);b.className='quick-access';b.onclick=()=>open(item)}});
  if((finance||leader)&&allowed('transactions'))add('Financial Dashboard',()=>financeDashboard82(root,finance||admin,finance||admin));
  else if(exec)add('Financial Dashboard',()=>pendingIncome97(root));
 
@@ -1143,241 +1162,9 @@ async function budgetLedger(eventId,eventName){
 add('Budget Reports',budgetAccounts);
 }
 
- if(secretary){mod('attendance_sessions','Attendance sessions',true);add('Attendance Records',async()=>{
-
-    async function sessions(){
-
-        root.replaceChildren();
-        el('h2','Event Attendance Records');
-
-        const rows=await checked(
-            db.from('attendance_sessions')
-            .select('id,title,starts_at,closed')
-            .order('starts_at',{ascending:false})
-        );
-
-        for(const session of rows){
-
-            const card=el('article','');
-
-            el('h3',session.title,card);
-
-            el('p',new Date(session.starts_at)
-                .toLocaleString(),card);
-
-            el('p',session.closed?'Closed':'Open',card);
-
-            btn('View Attendance Records',
-                ()=>viewAttendance(session),card);
-        }
-
-        if(!rows.length)
-            el('p','No attendance sessions.');
-    }
-
-    async function viewAttendance(session){
-
-        root.replaceChildren();
-
-        el('h2',session.title+' - Attendance');
-
-        btn('Back to Attendance Records',sessions);
-
-        btn('Refresh Records',()=>viewAttendance(session));
-
-        const current=await checked(
-            db.from('attendance_sessions')
-            .select('id,title,starts_at,closed')
-            .eq('id',session.id)
-            .single()
-        );
-
-        const members=[];
-        const records=[];
-
-        for(let offset=0;;offset+=500){
-
-            const page=await checked(
-                db.from('profiles')
-                .select('id,full_name,university_id')
-                .eq('role','member')
-                .eq('status','active')
-                .order('full_name')
-                .order('id')
-                .range(offset,offset+499)
-            );
-
-            members.push(...page);
-
-            if(page.length<500)break;
-        }
-
-        for(let offset=0;;offset+=500){
-
-            const page=await checked(
-                db.from('attendance_records')
-                .select('member_id,status,recorded_at')
-                .eq('session_id',session.id)
-                .order('id')
-                .range(offset,offset+499)
-            );
-
-            records.push(...page);
-
-            if(page.length<500)break;
-        }
-
-        const saved=new Map(
-            records.map(r=>[r.member_id,r])
-        );
-
-        const roster=members.map(m=>({
-            ...m,
-            attendance:saved.get(m.id)?.status||
-                (current.closed?'absent':'not marked'),
-            recorded_at:saved.get(m.id)?.recorded_at||''
-        }));
-
-        const present=roster.filter(
-            m=>m.attendance==='present'
-        ).length;
-
-        const absent=roster.filter(
-            m=>m.attendance==='absent'
-        ).length;
-
-        const unmarked=roster.filter(
-            m=>m.attendance==='not marked'
-        ).length;
-
-        const grid=el('div','');
-        grid.className='quick-access-grid';
-
-        for(const [label,value] of [
-            ['Total Members',roster.length],
-            ['Present',present],
-            ['Absent',absent],
-            ['Not Marked',unmarked]
-        ]){
-
-            const card=el('article','',grid);
-            el('h3',label,card);
-            el('h2',String(value),card);
-        }
-
-        const search=el('input','');
-
-        search.placeholder='Search name or University ID';
-
-        const filter=el('select','');
-
-        for(const value of [
-            'all','present','absent',
-            'not marked','late','excused'
-        ]){
-
-            const o=el('option',value.toUpperCase(),filter);
-
-            o.value=value;
-        }
-
-        const list=el('section','');
-
-        function draw(){
-
-            list.replaceChildren();
-
-            const q=search.value.trim().toLowerCase();
-
-            const filtered=roster.filter(m=>
-                (filter.value==='all'||
-                m.attendance===filter.value)&&
-                (m.full_name+' '+(m.university_id||''))
-                .toLowerCase().includes(q)
-            );
-
-            for(const m of filtered){
-
-                const card=el('article','',list);
-
-                el('h3',m.full_name,card);
-
-                el('p',m.university_id||'',card);
-
-                const badge=el('strong',
-                    m.attendance.toUpperCase(),card);
-
-                badge.style.color=
-                    m.attendance==='present'?'#22c55e':
-                    m.attendance==='absent'?'#ef4444':
-                    '#eab308';
-
-                if(m.recorded_at){
-
-                    el('p','Marked at: '+
-                        new Date(m.recorded_at)
-                        .toLocaleString(),card);
-                }
-            }
-
-            if(!filtered.length)
-                el('p','No matching members.',list);
-        }
-
-        search.oninput=draw;
-        filter.onchange=draw;
-
-        draw();
-
-        el('p','Read-only attendance records.');
-
-        btn('Download Attendance Report',()=>{
-
-            const quote=v=>'"'+String(v??'')
-                .replace(/^[=+@\t\r-]/,"'$&")
-                .replace(/"/g,'""')+'"';
-
-            const data=[
-                ['Event','University ID','Name',
-                'Attendance','Marked At'],
-
-                ...roster.map(m=>[
-                    session.title,
-                    m.university_id,
-                    m.full_name,
-                    m.attendance,
-                    m.recorded_at
-                ])
-            ];
-
-            const csv=data.map(r=>
-                r.map(quote).join(',')
-            ).join('\r\n');
-
-            const url=URL.createObjectURL(
-                new Blob(['\uFEFF'+csv],{
-                    type:'text/csv;charset=utf-8'
-                })
-            );
-
-            const a=document.createElement('a');
-
-            a.href=url;
-
-            a.download=session.title.replace(
-                /[^a-zA-Z0-9_-]/g,'-'
-            )+'-Attendance.csv';
-
-            a.click();
-
-            setTimeout(()=>URL.revokeObjectURL(url),1000);
-        });
-    }
-
-    await sessions();
-});mod('meeting_minutes','Meetings',true);if(!overrides('documents'))add('Documents',async()=>{await upload80('cs-documents','Society document');const d=modules.find(x=>x[0]==='documents');await v5Module(p,[d[0],d[1],d[2],[p.role],d[4]],el('div',''))});}
- if(!exec){add('Mark attendance',async()=>{const sessions=await checked(db.from('attendance_sessions').select('id,title,starts_at').eq('closed',false).lte('starts_at',new Date().toISOString()));const marked=await checked(db.from('attendance_records').select('session_id').eq('member_id',identity.id));if(!sessions.length)el('p','No open attendance sessions.');for(const row of sessions){const c=el('article','');el('h3',row.title,c);if(marked.some(x=>x.session_id===row.id))el('p','Attendance marked',c);else btn('Mark attendance',async()=>{await checked(db.from('attendance_records').insert({session_id:row.id,member_id:identity.id,status:'present'}));await open(items.find(x=>x.name==='Mark attendance'))},c)}});add('My attendance',async()=>{const rows=await checked(db.from('attendance_records').select('status,recorded_at,session_id').eq('member_id',identity.id).order('recorded_at',{ascending:false}));for(const r of rows)el('p',r.status+' | '+new Date(r.recorded_at).toLocaleString());if(!rows.length)el('p','No attendance records.')});}
- 
+ if(secretary){add('Attendance Management',()=>attendanceWorkspace101(root,true));mod('meeting_minutes','Meetings',true);if(!overrides('documents'))add('Documents',async()=>{await upload80('cs-documents','Society document');const d=modules.find(x=>x[0]==='documents');await v5Module(p,[d[0],d[1],d[2],[p.role],d[4]],el('div',''))});}
+ if(leader)add('Attendance Overview',()=>attendanceWorkspace101(root,false));
+ add('My Attendance',()=>ownAttendance101(root,identity.id));
  if(leader||['marketing','designer','social-media'].includes(p.role))add(leader?'Artwork approvals':p.role==='social-media'?'Approved artwork':'Artwork workspace',()=>mountArtwork(root,'tasks'));
  if(p.role==='designer')add('Brand library',()=>mountArtwork(root,'assets'));
  if(p.role==='social-media')add('AI Caption Studio',async()=>{
