@@ -276,6 +276,7 @@ async function dashboard53(){
 
  if((leader||secretary)&&allowed('notices'))add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin)add('Roles',()=>designationManager83(root));
+ if(admin)add('Website Controller',()=>go('admin/public-content.html'));
  if(admin){add('Executive & lecturer accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
  if(leader&&!admin)add('Executive & lecturer accounts',async()=>{
  const f=form([['full_name','Full name'],['email','Email','email'],['university_id','University / Staff ID'],['password','Temporary password','password']],'Create executive / lecturer account',async v=>{if(v.password.length<8)throw Error('Use at least 8 characters');const x=await adminInvoke56({body:{action:'create',...v,role:role.value}});if(!x.ok)throw Error(x.error);f.reset();await load();status('Account created. Share the temporary password privately. First login requires a new password. '+(x.welcome_email==='sent'?'Welcome email sent.':x.welcome_email==='not_configured'?'Welcome email not sent: SMTP secrets missing.':'Welcome email delivery not confirmed. Do not create the account again.'))});
