@@ -14,7 +14,45 @@ async function checked(p){const {data,error}=await p;if(error)throw new Error(er
 async function passwordGate(){const {data}=await db.auth.getUser();if(!data.user?.app_metadata?.cs_must_change_password)return true;root.replaceChildren();el('h2','Change your temporary password');form([['password','New password','password'],['confirm','Confirm password','password']],'Save password',async v=>{if(v.password.length<8||v.password!==v.confirm)throw Error('Use at least 8 characters and matching passwords');const x=await adminInvoke56({body:{action:'complete_password',password:v.password}});if(!x.ok)throw Error(x.error);await db.auth.signOut({scope:'local'});go('login.html')});return false}
 async function profile(){const {data,error}=await db.auth.getUser();if(error||!data.user)return null;return await checked(db.from('profiles').select('id,full_name,role,status,university_id').eq('id',data.user.id).single())}
 function form(fields,label,fn){const f=el('form','');for(const [name,title,type] of fields){const l=el('label',title,f);const i=el('input','',l);i.name=name;i.type=type||'text';i.required=true;if(type==='password' && mode==='register')i.minLength=8;}const b=el('button',label,f);b.type='submit';f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await fn(Object.fromEntries(new FormData(f)))}catch(e){status(e.message)}finally{b.disabled=false}};return f}
-async function login(){el('h1','Sign in');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{await checked(db.auth.signInWithPassword(v));await route()});const a=el('a','Register as a general member');a.href='register.html';}
+
+// Shared, accessible CS-Connect loading screen. No artificial minimum wait.
+let csLoadingDepth=0,csLoadingNode=null;
+function csLoadingStart(message='Loading your workspace…'){
+ csLoadingDepth++;
+ if(csLoadingNode){csLoadingNode.querySelector('[data-cs-loading-message]').textContent=message;return}
+ if(!document.getElementById('cs-loading-style')){
+ const style=document.createElement('style');style.id='cs-loading-style';
+ style.textContent=`
+ #cs-loading-screen{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#050b17;color:#e8f5ff;overflow:hidden;opacity:1;transition:opacity .28s ease;isolation:isolate;font-family:system-ui,sans-serif}
+ #cs-loading-screen::before{content:"";position:absolute;inset:-35%;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#163b5c 0,transparent 42%),radial-gradient(ellipse at 25% 70%,#0d425444,transparent 36%);animation:csLoadAura 5s ease-in-out infinite alternate}
+ #cs-loading-screen::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#60c8ff0c 1px,transparent 1px),linear-gradient(90deg,#60c8ff0c 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse,#000 0,transparent 75%)}
+ #cs-loading-screen .cs-load-core{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px;width:min(88vw,420px)}
+ #cs-loading-screen .cs-load-orbit{width:110px;height:110px;display:grid;place-items:center;position:relative;margin-bottom:28px}
+ #cs-loading-screen .cs-load-orbit::before,#cs-loading-screen .cs-load-orbit::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid #62d5ff35;border-top:2px solid #79e6ff;border-right:2px solid #3c8dff;animation:csLoadSpin 1.7s linear infinite;box-shadow:0 0 20px #39c9ff26}
+ #cs-loading-screen .cs-load-orbit::after{inset:8px;border-top-color:transparent;border-right-color:#77a9ff99;border-bottom-color:#55e9f8;animation:csLoadSpin 2.5s linear infinite reverse}
+ #cs-loading-screen img{width:65px;height:65px;object-fit:contain;filter:drop-shadow(0 0 13px #47bfff55)}
+ #cs-loading-screen .cs-load-brand{font-size:clamp(26px,6vw,42px);font-weight:750;letter-spacing:.04em;color:#f1f8ff;line-height:1.2}
+ #cs-loading-screen .cs-load-sub{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#9fbad2;margin:10px 0 25px}
+ #cs-loading-screen .cs-load-track{height:3px;background:#9ecbff21;width:min(210px,65vw);overflow:hidden;border-radius:4px}
+ #cs-loading-screen .cs-load-track span{display:block;height:100%;width:42%;border-radius:4px;background:linear-gradient(90deg,transparent,#55dfff,#8cb9ff,transparent);animation:csLoadSlide 1.5s ease-in-out infinite}
+ #cs-loading-screen .cs-load-message{font-size:12px;color:#a9bed2;margin-top:15px}
+ #cs-loading-screen.cs-load-out{opacity:0;pointer-events:none}
+ @keyframes csLoadSpin{to{transform:rotate(360deg)}}@keyframes csLoadSlide{from{transform:translateX(-110%)}to{transform:translateX(250%)}}@keyframes csLoadAura{to{transform:scale(1.12) rotate(8deg)}}
+ @media(prefers-reduced-motion:reduce){#cs-loading-screen,#cs-loading-screen * ,#cs-loading-screen::before,#cs-loading-screen .cs-load-orbit::before,#cs-loading-screen .cs-load-orbit::after{animation:none!important;transition:none!important}#cs-loading-screen .cs-load-track span{width:100%}}
+ `;document.head.append(style);
+ }
+ const node=document.createElement('div');node.id='cs-loading-screen';node.setAttribute('role','status');node.setAttribute('aria-live','polite');
+ const core=el('div','',node);core.className='cs-load-core';const orbit=el('div','',core);orbit.className='cs-load-orbit';orbit.setAttribute('aria-hidden','true');const image=el('img','',orbit);image.src=new URL('assets/branding/logo-icon.webp',document.baseURI).href;image.alt='';image.onerror=()=>{image.remove();el('strong','CS',orbit)};
+ el('div','CS-Connect',core).className='cs-load-brand';el('div','Computing Society of ICBT',core).className='cs-load-sub';const track=el('div','',core);track.className='cs-load-track';track.setAttribute('aria-hidden','true');el('span','',track);const msg=el('div',message,core);msg.className='cs-load-message';msg.dataset.csLoadingMessage='';
+ document.body.append(node);csLoadingNode=node;root.setAttribute('aria-busy','true');
+}
+function csLoadingEnd(){
+ csLoadingDepth=Math.max(0,csLoadingDepth-1);if(csLoadingDepth||!csLoadingNode)return;
+ const node=csLoadingNode;csLoadingNode=null;node.classList.add('cs-load-out');root.removeAttribute('aria-busy');setTimeout(()=>node.remove(),300);
+}
+async function csWithLoading(message,fn){csLoadingStart(message);try{return await fn()}finally{csLoadingEnd()}}
+
+async function login(){el('h1','Sign in');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{await csWithLoading('Signing in securely…',async()=>{await checked(db.auth.signInWithPassword(v));await route()})});const a=el('a','Register as a general member');a.href='register.html';}
 async function route(){if(!await passwordGate())return;const p=await profile();if(!p){status('Sign in first.');return}if(p.status!=='active'){status('Account status: '+p.status+'. Contact the Secretary.');await db.auth.signOut();return}await loadDynamicRoles();if(!roles[p.role]||!roleActive85(p.role))throw Error('No active assigned portal');go(roles[p.role])}
 function registration(){el('h1','Request membership');form([['full_name','Full name'],['university_id','University ID'],['email','Email','email'],['password','Password (at least 8 characters)','password']],'Register',async v=>{if(!v.full_name.trim()||!v.university_id.trim())throw Error('Enter a name and University ID');await checked(db.auth.signUp({email:v.email,password:v.password,options:{data:{full_name:v.full_name.trim(),university_id:v.university_id.trim()},emailRedirectTo:new URL('login.html',document.baseURI).href}}));await db.auth.signOut();showRegistrationSuccess(root);});}
 function panel(title){const s=el('section','');el('h2',title,s);return s}
@@ -1288,7 +1326,7 @@ document.querySelectorAll('#portalNavigation .portal-nav')
  await open(items[0]);
 }
 async function upload80(bucket,label){el('h2',label);const i=el('input','');i.type='file';const out=el('input','');out.readOnly=true;btn('Upload',async()=>{const f=i.files[0];if(!f||f.size>10*1024*1024)throw Error('Select a file under 10 MB');const u=await checked(db.auth.getUser());const path=u.user.id+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');await checked(db.storage.from(bucket).upload(path,f));out.value=path;status('Uploaded. Copy the path into the related record.')});btn('Copy file path',()=>navigator.clipboard.writeText(out.value));}
-(async()=>{try{if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active'){await loadDynamicRoles();if(roles[p.role]&&roleActive85(p.role))go(roles[p.role]);}}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}})();
+(async()=>{csLoadingStart('Loading CS-Connect…');try{if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active'){await loadDynamicRoles();if(roles[p.role]&&roleActive85(p.role))go(roles[p.role]);}}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}finally{csLoadingEnd()}})();
 
 
 
