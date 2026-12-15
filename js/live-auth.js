@@ -240,6 +240,7 @@ async function customDashboard84(p,role){
 
  for(const [key,label] of [['events','Events'],['documents','Documents'],['important_dates','Calendar'],['transactions','Income & Expenses']]){const perm=role.permissions?.[key];if(!perm?.view)continue;const def=modules.find(x=>x[0]===key);if(def)add(label,()=>customRecords84(key,label,def[4],perm))}
  add('My Attendance',()=>ownAttendance101(root,p.id));
+ add('Executive Polls',()=>executivePolls106(root));
  add('Notifications',()=>notificationCenter93(p.id));watchNotifications93(p.id);
  add('Profile',async()=>{el('h2',p.full_name);el('p',role.name);const a=el('a','Change password');a.href='forgot-password.html'});
  document.querySelector('#logoutButton').onclick=async()=>{await checked(db.auth.signOut({scope:'local'}));go('login.html')};document.querySelector('#portalMenu').onclick=()=>document.querySelector('#portalSidebar').classList.toggle('v53-open');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{if(b.dataset.page==='notifications')items[items.length-2]();else items[items.length-1]()};await items[0]();
@@ -327,6 +328,41 @@ async function loginActivity105(host){
  async function load(){const data=await checked(db.rpc('cs_login_activity_report'));rows=Array.isArray(data)?data:[];summary.replaceChildren();const last=rows.find(r=>r.last_login);el('h3','Most recent login',summary);el('p',last?last.full_name+' • '+last.position+' • '+fmt(last.last_login):'No sign-ins recorded.',summary);el('p',rows.filter(r=>r.last_login).length+' of '+rows.length+' accounts have signed in.',summary);draw()}
  group.onchange=draw;search.oninput=draw;day.onchange=draw;btn('Refresh',load,controls);await load();
 }
+async function executivePolls106(host){
+ const section=el('section','',host);el('h2','Executive Polls',section);el('p','Event decisions and executive feedback • One vote per account',section);
+ const controls=el('div','',section),editor=el('div','',section),records=el('div','',section);
+ const rpc=(action,args={})=>checked(db.rpc('cs_executive_poll',{p_action:action,...args}));
+ let manager=false;
+ function edit(row=null){
+ editor.replaceChildren();const f=el('form','',editor);el('h3',row?'Edit poll':'Create a poll',f);
+ const q=el('input','',el('label','Poll question',f));q.required=true;q.maxLength=200;q.value=row?.question||'';
+ const d=el('textarea','',el('label','Event details / description (optional)',f));d.rows=3;d.maxLength=2000;d.value=row?.description||'';
+ const o=el('textarea','',el('label','Options — one per line (2–8)',f));o.rows=5;o.required=true;o.value=row?row.options.join('\n'):'Yes\nNo\nMaybe';
+ if(row?.total_votes>0){q.readOnly=true;o.readOnly=true;el('small','Question and choices are locked after voting begins.',f)}
+ const submit=el('button',row?'Save changes':'Publish poll',f);submit.type='submit';btn('Cancel',()=>editor.replaceChildren(),f);
+ f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const opts=o.value.split('\n').map(s=>s.trim()).filter(Boolean);await rpc(row?'edit':'create',{...(row?{p_id:row.id}:{}),p_question:q.value,p_description:d.value,p_options:opts});editor.replaceChildren();await refresh();status(row?'Poll updated.':'Poll published. Executive notifications sent.')}catch(e){status(e.message)}finally{submit.disabled=false}};
+ }
+ async function refresh(){
+ const data=await rpc('list');manager=!!data.can_manage;controls.replaceChildren();records.replaceChildren();
+ if(manager)btn('+ Create poll',()=>edit(),controls);btn('Refresh polls',refresh,controls);
+ const rows=data.polls||[];if(!rows.length)el('p','No executive polls yet.',records);
+ for(const row of rows){
+ const card=el('article','',records);card.style.cssText='padding:18px;margin:14px 0;border:1px solid #34465b;border-radius:14px;background:#142337';
+ const state=el('small',row.closed_at?'CLOSED':'OPEN',card);state.style.color=row.closed_at?'#aab8c8':'#83ebbc';el('h3',row.question,card);if(row.description){const p=el('p',row.description,card);p.style.whiteSpace='pre-wrap'}
+ el('small','By '+row.creator+' • '+new Date(row.created_at).toLocaleString('en-LK',{timeZone:'Asia/Colombo'}),card);
+ const options=el('div','',card);options.style.cssText='display:grid;gap:10px;margin:16px 0';
+ let selection=null;const choices=[];
+ row.options.forEach((option,i)=>{const line=el('div','',options);const count=Number(row.counts?.[i]||0),percent=row.total_votes?Math.round(count*100/row.total_votes):0;
+ if(!row.closed_at&&!row.my_choice){const label=el('label','',line);label.style.cssText='display:flex;gap:10px;align-items:center';const radio=el('input','',label);radio.type='radio';radio.name='poll-'+row.id;radio.style.cssText='width:18px!important;height:18px!important';radio.onchange=()=>{selection=i+1;vote.disabled=false};el('span',option,label);choices.push(radio)}
+ else{el('p',option+(row.my_choice===i+1?' ✓ Your vote':'' )+' — '+count+' ('+percent+'%)',line);const bar=el('div','',line);bar.style.cssText='height:7px;border-radius:5px;background:#091524;overflow:hidden';const fill=el('div','',bar);fill.style.cssText='height:100%;background:#72b5ff;width:'+percent+'%'}
+ });
+ let vote;if(!row.closed_at&&!row.my_choice){vote=btn('Submit vote',async()=>{if(!selection)throw Error('Select an option');await rpc('vote',{p_id:row.id,p_choice:selection});await refresh();status('Vote submitted.')},card);vote.disabled=true}
+ el('p',row.total_votes+' total vote(s)'+(row.my_choice?' • You voted':''),card);
+ if(manager){const actions=el('div','',card);actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';if(!row.closed_at){btn('Edit',()=>edit(row),actions);btn('Close poll',async()=>{if(!confirm('Close voting for this poll?'))return;await rpc('close',{p_id:row.id});await refresh()},actions)}btn('Delete',async()=>{if(!confirm('Permanently delete this poll and its votes?'))return;await rpc('delete',{p_id:row.id});await refresh()},actions)}
+ }
+ }
+ await refresh();
+}
 async function dashboard53(){
  const identity=await profile();if(!identity||identity.status!=='active'){go('login.html');return}
  await loadDynamicRoles();if(identity.role.startsWith('custom_')){const custom=dynamicRoleRows.get(identity.role);if(!custom?.active){await db.auth.signOut();go('login.html');return}if(mode!=='portals/member.html'){go('portals/member.html');return}return customDashboard84(identity,custom)}
@@ -349,6 +385,7 @@ async function dashboard53(){
 
  if((leader||secretary)&&allowed('notices'))add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin)add('Roles',()=>designationManager83(root));
+ if(!['member','faculty-reviewer'].includes(p.role))add('Executive Polls',()=>executivePolls106(root));
  if(admin||p.role==='president')add('Login Activity',()=>loginActivity105(root));
  if(admin)add('Website Controller',()=>go('admin/public-content.html'));
  if(admin){add('Executive & lecturer accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
