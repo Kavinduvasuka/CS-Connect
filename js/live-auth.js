@@ -26,16 +26,16 @@ function csLoadingStart(message='Loading your workspace…'){
  #cs-loading-screen{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#050b17;color:#e8f5ff;overflow:hidden;opacity:1;transition:opacity .28s ease;isolation:isolate;font-family:system-ui,sans-serif}
  #cs-loading-screen::before{content:"";position:absolute;inset:-35%;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#163b5c 0,transparent 42%),radial-gradient(ellipse at 25% 70%,#0d425444,transparent 36%);animation:csLoadAura 5s ease-in-out infinite alternate}
  #cs-loading-screen::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#60c8ff0c 1px,transparent 1px),linear-gradient(90deg,#60c8ff0c 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse,#000 0,transparent 75%)}
- #cs-loading-screen .cs-load-core{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px;width:min(88vw,420px)}
- #cs-loading-screen .cs-load-orbit{width:110px;height:110px;display:grid;place-items:center;position:relative;margin-bottom:28px}
+ #cs-loading-screen .cs-load-core{display:flex;flex-direction:column;align-items:center;text-align:center;box-sizing:border-box;padding:28px;width:min(94vw,680px)}
+ #cs-loading-screen .cs-load-orbit{width:clamp(135px,18vw,180px);height:clamp(135px,18vw,180px);display:grid;place-items:center;position:relative;margin-bottom:36px}
  #cs-loading-screen .cs-load-orbit::before,#cs-loading-screen .cs-load-orbit::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid #62d5ff35;border-top:2px solid #79e6ff;border-right:2px solid #3c8dff;animation:csLoadSpin 1.7s linear infinite;box-shadow:0 0 20px #39c9ff26}
  #cs-loading-screen .cs-load-orbit::after{inset:8px;border-top-color:transparent;border-right-color:#77a9ff99;border-bottom-color:#55e9f8;animation:csLoadSpin 2.5s linear infinite reverse}
- #cs-loading-screen img{width:65px;height:65px;object-fit:contain;filter:drop-shadow(0 0 13px #47bfff55)}
- #cs-loading-screen .cs-load-brand{font-size:clamp(26px,6vw,42px);font-weight:750;letter-spacing:.04em;color:#f1f8ff;line-height:1.2}
- #cs-loading-screen .cs-load-sub{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#9fbad2;margin:10px 0 25px}
- #cs-loading-screen .cs-load-track{height:3px;background:#9ecbff21;width:min(210px,65vw);overflow:hidden;border-radius:4px}
+ #cs-loading-screen img{width:clamp(80px,11vw,110px);height:clamp(80px,11vw,110px);object-fit:contain;filter:drop-shadow(0 0 18px #47bfff55)}
+ #cs-loading-screen .cs-load-brand{font-size:clamp(38px,8vw,76px);font-weight:800;letter-spacing:.04em;color:#f1f8ff;line-height:1.2}
+ #cs-loading-screen .cs-load-sub{font-size:clamp(12px,2.3vw,17px);letter-spacing:.18em;text-transform:uppercase;color:#9fbad2;margin:14px 0 32px}
+ #cs-loading-screen .cs-load-track{height:5px;background:#9ecbff21;width:min(350px,72vw);overflow:hidden;border-radius:4px}
  #cs-loading-screen .cs-load-track span{display:block;height:100%;width:42%;border-radius:4px;background:linear-gradient(90deg,transparent,#55dfff,#8cb9ff,transparent);animation:csLoadSlide 1.5s ease-in-out infinite}
- #cs-loading-screen .cs-load-message{font-size:12px;color:#a9bed2;margin-top:15px}
+ #cs-loading-screen .cs-load-message{font-size:clamp(14px,2.5vw,18px);color:#a9bed2;margin-top:20px}
  #cs-loading-screen.cs-load-out{opacity:0;pointer-events:none}
  @keyframes csLoadSpin{to{transform:rotate(360deg)}}@keyframes csLoadSlide{from{transform:translateX(-110%)}to{transform:translateX(250%)}}@keyframes csLoadAura{to{transform:scale(1.12) rotate(8deg)}}
  @media(prefers-reduced-motion:reduce){#cs-loading-screen,#cs-loading-screen * ,#cs-loading-screen::before,#cs-loading-screen .cs-load-orbit::before,#cs-loading-screen .cs-load-orbit::after{animation:none!important;transition:none!important}#cs-loading-screen .cs-load-track span{width:100%}}
