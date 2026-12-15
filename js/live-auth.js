@@ -1,3 +1,4 @@
+import { captchaToken } from './cs-turnstile.js';
 import { showRegistrationSuccess } from './cs-modern-ui.js';
 import { mountArtwork } from './artwork72.js?v=lecturer103';
 import { addV51 } from './v51.js';
@@ -52,9 +53,9 @@ function csLoadingEnd(){
 }
 async function csWithLoading(message,fn){csLoadingStart(message);try{return await fn()}finally{csLoadingEnd()}}
 
-async function login(){el('h1','Sign in');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{await csWithLoading('Signing in securely…',async()=>{await checked(db.auth.signInWithPassword(v));await route()})});const a=el('a','Register as a general member');a.href='register.html';}
+async function login(){el('h1','Sign in');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{await csWithLoading('Signing in securely…',async()=>{await checked(db.auth.signInWithPassword({...v,options:{captchaToken:await captchaToken()}}));await route()})});const a=el('a','Register as a general member');a.href='register.html';}
 async function route(){if(!await passwordGate())return;const p=await profile();if(!p){status('Sign in first.');return}if(p.status!=='active'){status('Account status: '+p.status+'. Contact the Secretary.');await db.auth.signOut();return}await loadDynamicRoles();if(!roles[p.role]||!roleActive85(p.role))throw Error('No active assigned portal');go(roles[p.role])}
-function registration(){el('h1','Request membership');form([['full_name','Full name'],['university_id','University ID'],['email','Email','email'],['password','Password (at least 8 characters)','password']],'Register',async v=>{if(!v.full_name.trim()||!v.university_id.trim())throw Error('Enter a name and University ID');await checked(db.auth.signUp({email:v.email,password:v.password,options:{data:{full_name:v.full_name.trim(),university_id:v.university_id.trim()},emailRedirectTo:new URL('login.html',document.baseURI).href}}));await db.auth.signOut();showRegistrationSuccess(root);});}
+function registration(){el('h1','Request membership');form([['full_name','Full name'],['university_id','University ID'],['email','Email','email'],['password','Password (at least 8 characters)','password']],'Register',async v=>{if(!v.full_name.trim()||!v.university_id.trim())throw Error('Enter a name and University ID');await checked(db.auth.signUp({email:v.email,password:v.password,options:{captchaToken:await captchaToken(),data:{full_name:v.full_name.trim(),university_id:v.university_id.trim()},emailRedirectTo:new URL('login.html',document.baseURI).href}}));await db.auth.signOut();showRegistrationSuccess(root);});}
 function panel(title){const s=el('section','');el('h2',title,s);return s}
 async function list(table,columns,section){try{const rows=await checked(db.from(table).select(columns).limit(100));if(!rows.length)el('p','No accessible records yet.',section);for(const r of rows){const card=el('article','',section);for(const [k,v] of Object.entries(r))if(v!==null)el('div',k.replaceAll('_',' ')+': '+String(v),card)}}catch(e){el('p',e.message,section)}}
 function accountSearch107(host,placeholder='Search by name or University ID'){
