@@ -254,6 +254,28 @@ async function secretaryMembers104(host,approvals=false){
 }
 async function lecturerIdeas103(host,create=false){const section=el('section','',host);el('h2','Lecturer Ideas & Suggestions',section);const list=el('div','',section);async function load(){list.replaceChildren();const rows=await checked(db.from('lecturer_ideas103').select('title,body,created_at,created_by').order('created_at',{ascending:false}).limit(500));for(const row of rows){const c=el('article','',list);el('h3',row.title,c);el('p',row.body,c);el('small',new Date(row.created_at).toLocaleString(),c)}if(!rows.length)el('p','No suggestions yet.',list)}if(create){const editor=el('div','',section);await recordForm(editor,[textf('title',true),field('body','textarea',true)],null,async v=>{await checked(db.from('lecturer_ideas103').insert(v));editor.querySelector('form')?.reset();await load();status('Suggestion submitted to leadership.')})}btn('Refresh',load,section);await load()}
 async function lecturerFinance103(host){const data=await checked(db.rpc('cs_lecturer_finance103'));if(!data)throw Error('Finance summary unavailable');el('h2','Society Financial Dashboard',host);el('p','Read-only actual financial totals; pending income and expenses are excluded from actual balance.',host);const grid=el('div','',host);grid.className='quick-access-grid';const money=n=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(Number(n));for(const [label,value] of [['Total Income',data.income],['Total Expenses',data.expense],['Current Balance',Number(data.income)-Number(data.expense)],['Pending Income',data.pending],['Pending Expenses',data.pending_expense]]){const c=el('article','',grid);el('h3',label,c);el('h2',money(value),c)}}
+async function loginActivity105(host){
+ const section=el('section','',host);el('h2','Login Activity Monitor',section);
+ el('p','Successful account sign-ins • Sri Lanka time (Asia/Colombo). History starts from the monitoring setup; older accounts retain their latest known sign-in only.',section);
+ const summary=el('article','',section),controls=el('div','',section),list=el('div','',section);
+ controls.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:16px 0';
+ const group=el('select','',el('label','Group',controls));
+ for(const g of ['All','Current Executives','Lecturers','Past Executives'])el('option',g,group).value=g;
+ const search=el('input','',el('label','Search name or position',controls));search.type='search';search.placeholder='Search...';
+ const day=el('input','',el('label','Last login date (optional)',controls));day.type='date';
+ let rows=[];
+ const fmt=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Colombo',dateStyle:'medium',timeStyle:'medium'}):'Never logged in';
+ const dateKey=v=>v?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v)):'';
+ function draw(){
+ list.replaceChildren();
+ const filtered=rows.filter(r=>(group.value==='All'||r.activity_group===group.value)&&((r.full_name+' '+r.position).toLowerCase().includes(search.value.trim().toLowerCase()))&&(!day.value||dateKey(r.last_login)===day.value));
+ el('p',filtered.length+' account(s) • Latest login first',list);
+ if(!filtered.length)el('p','No matching accounts in this group.',list);
+ for(const r of filtered){const c=el('article','',list);el('h3',r.full_name,c);el('p',r.position+' • '+r.activity_group+' • '+nice(r.status),c);el('p','Last login: '+fmt(r.last_login),c);el('p','Recorded sign-ins: '+r.recorded_logins,c);const d=el('details','',c);el('summary','Login history (latest 50)',d);for(const t of r.history||[])el('p',fmt(t),d);if(!r.history?.length)el('p','No recorded sign-ins.',d);}
+ }
+ async function load(){const data=await checked(db.rpc('cs_login_activity_report'));rows=Array.isArray(data)?data:[];summary.replaceChildren();const last=rows.find(r=>r.last_login);el('h3','Most recent login',summary);el('p',last?last.full_name+' • '+last.position+' • '+fmt(last.last_login):'No sign-ins recorded.',summary);el('p',rows.filter(r=>r.last_login).length+' of '+rows.length+' accounts have signed in.',summary);draw()}
+ group.onchange=draw;search.oninput=draw;day.onchange=draw;btn('Refresh',load,controls);await load();
+}
 async function dashboard53(){
  const identity=await profile();if(!identity||identity.status!=='active'){go('login.html');return}
  await loadDynamicRoles();if(identity.role.startsWith('custom_')){const custom=dynamicRoleRows.get(identity.role);if(!custom?.active){await db.auth.signOut();go('login.html');return}if(mode!=='portals/member.html'){go('portals/member.html');return}return customDashboard84(identity,custom)}
@@ -276,6 +298,7 @@ async function dashboard53(){
 
  if((leader||secretary)&&allowed('notices'))add('Notice Board Edit',()=>noticeBoard81(root,true,leader));
  if(admin)add('Roles',()=>designationManager83(root));
+ if(admin||p.role==='president')add('Login Activity',()=>loginActivity105(root));
  if(admin)add('Website Controller',()=>go('admin/public-content.html'));
  if(admin){add('Executive & lecturer accounts',()=>admin52(identity,'executive'));add('General member accounts',()=>admin52(identity,'member'));add('Brand assets',()=>mountArtwork(root,'assets'))}
  if(leader&&!admin)add('Executive & lecturer accounts',async()=>{
