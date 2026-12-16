@@ -1,5 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.95.3';
-const db=createClient(window.CSConfig.url,window.CSConfig.key,{auth:{storageKey:'cs-live-auth-v1'}}), $=id=>document.getElementById(id);let root=null, me,role,tab='tasks',busy=false;
+const db=createClient(window.CSConfig.url,window.CSConfig.key,{auth:{storageKey:'cs-live-auth-v1',storage:sessionStorage}}), $=id=>document.getElementById(id);let root=null, me,role,tab='tasks',busy=false;
 const e=(tag,text,parent)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(parent)parent.append(n);return n};
 const tell=t=>$('notice').textContent=t;const checked=async p=>{const {data,error}=await p;if(error)throw Error(error.message);return data};
 const btn=(p,t,fn)=>{const b=e('button',t,p);b.type='button';b.onclick=()=>run(fn);return b};
