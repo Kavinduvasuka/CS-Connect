@@ -30,7 +30,7 @@
         "Head of Marketing",
         "Social Media Manager",
         "Designer",
-        "Head of Event Coordination",
+        "Head of Events Coordination",
         "Academic Event Coordinator",
         "Non-Academic Event Coordinator"
     ],
