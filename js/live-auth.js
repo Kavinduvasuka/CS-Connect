@@ -4,7 +4,30 @@ import { showRegistrationSuccess } from './cs-modern-ui.js';
 import { mountArtwork } from './artwork72.js?v=lecturer103';
 import { addV51 } from './v51.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
-const db=createClient(CSConfig.url,CSConfig.key,{auth:{storageKey:'cs-live-auth-v1'}});
+// Tab-scoped authentication; discard legacy persistent sessions.
+for(const k of ['cs-live-auth-v1','cs-live-auth-v1-code-verifier','cs-live-auth-v1-user']){try{localStorage.removeItem(k)}catch(_){}}
+const db=createClient(CSConfig.url,CSConfig.key,{auth:{storageKey:'cs-live-auth-v1',storage:sessionStorage}});
+const IDLE113=15*60*1000,ACTIVITY113='cs-last-activity113';
+let idleSigningOut113=false;
+function touch113(){const now=Date.now(),last=Number(sessionStorage.getItem(ACTIVITY113)||0);if(last&&now-last>=IDLE113){void checkIdle113();return}if(now-last>1000)sessionStorage.setItem(ACTIVITY113,String(now))}
+async function checkIdle113(){
+ if(idleSigningOut113)return;
+ const last=Number(sessionStorage.getItem(ACTIVITY113)||0);
+ if(!last||Date.now()-last<IDLE113)return;
+ idleSigningOut113=true;
+ try{await db.auth.signOut({scope:'local'})}catch(_){}finally{
+  for(const k of ['cs-live-auth-v1','cs-live-auth-v1-code-verifier','cs-live-auth-v1-user',ACTIVITY113])sessionStorage.removeItem(k);
+  go('login.html?idle=1');
+ }
+}
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT')sessionStorage.removeItem(ACTIVITY113);
+ else if(session&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')&&!sessionStorage.getItem(ACTIVITY113))sessionStorage.setItem(ACTIVITY113,String(Date.now()));
+});
+for(const name of ['pointerdown','keydown','touchstart','scroll'])window.addEventListener(name,()=>{if(sessionStorage.getItem('cs-live-auth-v1'))touch113()},{passive:true});
+setInterval(()=>{if(sessionStorage.getItem('cs-live-auth-v1'))void checkIdle113()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionStorage.getItem('cs-live-auth-v1'))void checkIdle113()});
+window.addEventListener('pageshow',()=>{if(sessionStorage.getItem('cs-live-auth-v1'))void checkIdle113()});
 const root=document.querySelector('#live-root');
 const TEMP_ADMIN112='custom_00000000000040008000000000000112';
 const roles={'super_admin':'admin/super-admin.html','president':'portals/leadership.html','vice-president':'portals/leadership.html','secretary':'portals/secretary.html','assistant-secretary':'portals/secretary.html','treasurer':'portals/finance.html','assistant-treasurer':'portals/finance.html','marketing':'portals/marketing.html','social-media':'portals/social-media.html','designer':'portals/designer.html','event-head':'portals/event-management.html','public_page_controller':'admin/public-content.html','faculty-reviewer':'portals/lecturer.html','member':'portals/member.html'};
@@ -56,7 +79,7 @@ function csLoadingEnd(){
 }
 async function csWithLoading(message,fn){csLoadingStart(message);try{return await fn()}finally{csLoadingEnd()}}
 
-async function login(){el('h1','Sign in');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{const token=await captchaToken();await csWithLoading('Signing in securely…',async()=>{await checked(db.auth.signInWithPassword({...v,options:{captchaToken:token}}));await route()})});const a=el('a','Register as a general member');a.href='register/';}
+async function login(){el('h1','Sign in');if(new URLSearchParams(location.search).get('idle')==='1')el('p','Your session ended after 15 minutes of inactivity. Please sign in again.');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{const token=await captchaToken();await csWithLoading('Signing in securely…',async()=>{await checked(db.auth.signInWithPassword({...v,options:{captchaToken:token}}));await route()})});const a=el('a','Register as a general member');a.href='register/';}
 async function route(){if(!await passwordGate())return;const p=await profile();if(!p){status('Sign in first.');return}if(p.status!=='active'){status('Account status: '+p.status+'. Contact the Secretary.');await db.auth.signOut();return}await loadDynamicRoles();if(!roles[p.role]||!roleActive85(p.role))throw Error('No active assigned portal');go(roles[p.role])}
 function registration(){el('h1','Request membership');form([['full_name','Full name'],['university_id','University ID'],['email','Email','email'],['password','Password (at least 8 characters)','password']],'Register',async v=>{if(!v.full_name.trim()||!v.university_id.trim())throw Error('Enter a name and University ID');const signup=await checked(db.auth.signUp({email:v.email,password:v.password,options:{captchaToken:await captchaToken(),data:{full_name:v.full_name.trim(),university_id:v.university_id.trim()},emailRedirectTo:new URL('login/',document.baseURI).href}}));let receipt='';if(signup.session){try{const x=await adminInvoke56({body:{action:'registration_received'}});receipt=x.registration_email==='sent'?'Registration received email sent.':x.registration_email==='already_requested'?'Registration email already requested.':'Registration saved. Email delivery not confirmed.';}catch(e){receipt='Registration saved. Email delivery not confirmed.';}}else receipt='Registration saved. Check your email if confirmation is required.';await db.auth.signOut({scope:'local'});showRegistrationSuccess(root);if(receipt)el('p',receipt,root);});}
 function panel(title){const s=el('section','');el('h2',title,s);return s}
@@ -188,7 +211,8 @@ async function noticeBoard81(host,editable=false,roleTarget=false){
  const count=el('small','',al);function updateCount(){const active=checks.filter(x=>x.checked);count.textContent=active.length===0?'Select at least one audience.':active.some(x=>x.value==='all')?'Everyone selected':active.some(x=>x.value==='executives')?'All executives selected':active.length+' roles selected';}updateCount();
  getAudience=()=>checks.filter(x=>x.checked).map(x=>x.value).join(',');
  }else{const a=el('select','',al);for(const [v,l] of audiences.slice(0,2)){el('option',l,a).value=v}a.value=row?.audience||'all';getAudience=()=>a.value}
- const save=el('button',row?'Save changes':'Publish notice',f);save.type='submit';btn('Cancel',()=>editor.replaceChildren(),f);f.onsubmit=async e=>{e.preventDefault();if(busy)return;const payload={title:t.value.trim(),body:b.value.trim(),audience:getAudience()};if(!payload.audience){feedback.textContent='Select at least one audience.';return}if(!payload.title||!payload.body){feedback.textContent='Enter a title and message.';return}busy=true;save.disabled=true;try{await checked((row?db.from('notices').update(payload).eq('id',row.id):db.from('notices').insert(payload)).select('id').single());editor.replaceChildren();feedback.textContent='Notice saved.';await refresh()}catch(e){feedback.textContent=friendly55(e.message)}finally{busy=false;save.disabled=false}};editor.scrollIntoView({block:'nearest',behavior:'smooth'})}
+ const emailLabel=el('label','',f);emailLabel.style.cssText='display:flex;align-items:center;gap:10px;margin:12px 0';const sendEmail=el('input','',emailLabel);sendEmail.type='checkbox';sendEmail.checked=!row;sendEmail.style.cssText='width:18px!important;height:18px!important;margin:0!important';el('span','Send email notification to selected active accounts',emailLabel);el('small','Email only announces that a notice was published. No notice content or link is included.',f);
+ const save=el('button',row?'Save changes':'Publish notice',f);save.type='submit';btn('Cancel',()=>editor.replaceChildren(),f);f.onsubmit=async e=>{e.preventDefault();if(busy)return;const payload={title:t.value.trim(),body:b.value.trim(),audience:getAudience()};if(!payload.audience){feedback.textContent='Select at least one audience.';return}if(!payload.title||!payload.body){feedback.textContent='Enter a title and message.';return}busy=true;save.disabled=true;try{const saved=await checked((row?db.from('notices').update(payload).eq('id',row.id):db.from('notices').insert(payload)).select('id').single());const notify=sendEmail.checked;editor.replaceChildren();feedback.textContent='Notice saved.';await refresh();if(notify){feedback.textContent='Notice saved. Sending email notifications…';try{let result;for(let i=0;i<250;i++){result=await adminInvoke56({body:{action:'notice_email113',id:saved.id}});if(!result.ok)throw Error(result.error||'Email delivery failed');feedback.textContent='Notice saved. Email: '+result.sent+' / '+result.total+' accepted, '+result.failed+' failed, '+result.unconfirmed+' unconfirmed.';if(!result.remaining)break;if(i===249)throw Error('Batch limit reached')} }catch(e){feedback.textContent='Notice saved. Email delivery incomplete: '+friendly55(e.message)+'. Edit the notice and select email to continue; already attempted recipients are not resent.'}}}catch(e){feedback.textContent=friendly55(e.message)}finally{busy=false;save.disabled=false}};editor.scrollIntoView({block:'nearest',behavior:'smooth'})}
  if(editable)btn('+ Add notice',()=>edit(),board);btn('Refresh notices',refresh,board);await refresh();
 }
 
@@ -1498,7 +1522,7 @@ document.querySelectorAll('#portalNavigation .portal-nav')
  await open(items[0]);
 }
 async function upload80(bucket,label){el('h2',label);const i=el('input','');i.type='file';const out=el('input','');out.readOnly=true;btn('Upload',async()=>{const f=i.files[0];if(!f||f.size>10*1024*1024)throw Error('Select a file under 10 MB');const u=await checked(db.auth.getUser());const path=u.user.id+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');await checked(db.storage.from(bucket).upload(path,f));out.value=path;status('Uploaded. Copy the path into the related record.')});btn('Copy file path',()=>navigator.clipboard.writeText(out.value));}
-(async()=>{csLoadingStart('Loading CS-CONNECT…');try{if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active'){await loadDynamicRoles();if(roles[p.role]&&roleActive85(p.role))go(roles[p.role]);}}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}finally{csLoadingEnd()}})();
+(async()=>{csLoadingStart('Loading CS-CONNECT…');try{if(sessionStorage.getItem('cs-live-auth-v1')){await checkIdle113();if(idleSigningOut113)return;}if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active'){await loadDynamicRoles();if(roles[p.role]&&roleActive85(p.role))go(roles[p.role]);}}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}finally{csLoadingEnd()}})();
 
 
 
