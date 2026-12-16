@@ -824,7 +824,7 @@ if(r.id!==identity.id && r.role!=='super_admin'){
     };
 });
 
-if(finance){
+if(finance||admin){
 
     const money=n=>new Intl.NumberFormat('en-LK',{
         style:'currency',
@@ -1071,7 +1071,7 @@ if(finance){
     if(!overrides('transactions'))add('Main Society Account',
         ()=>ledger(null,'Main Society Account'));
 
-    if(!overrides('transactions'))add('Event Accounts',eventAccounts);
+    if(finance&&!overrides('transactions'))add('Event Accounts',eventAccounts);
 
     async function budgetAccounts(){
 
@@ -1388,7 +1388,7 @@ async function budgetLedger(eventId,eventName){
     });
 }
 
-add('Budget Reports',budgetAccounts);
+if(finance)add('Budget Reports',budgetAccounts);
 }
 
  if(secretary){add('Attendance Management',()=>attendanceWorkspace101(root,true));mod('meeting_minutes','Meetings',true);if(!overrides('documents'))add('Documents',async()=>{await upload80('cs-documents','Society document');const d=modules.find(x=>x[0]==='documents');await v5Module(p,[d[0],d[1],d[2],[p.role],d[4]],el('div',''))});}
