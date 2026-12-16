@@ -192,12 +192,58 @@ async function noticeBoard81(host,editable=false,roleTarget=false){
  if(editable)btn('+ Add notice',()=>edit(),board);btn('Refresh notices',refresh,board);await refresh();
 }
 
+// Optional private finance attachments. Existing receipts remain linked unless replaced.
+async function financeReceiptView(path,host){
+    if(!path) return;
+    const signed=await checked(db.storage.from('cs-receipts').createSignedUrl(path,120));
+    const a=el('a','Open / download attachment',host);
+    a.href=signed.signedUrl;a.target='_blank';a.rel='noopener noreferrer';
+    a.style.display='inline-block';a.click();
+}
+function financeReceiptControl(f,row=null){
+    const label=el('label','Receipt / supporting document (optional)',f);
+    const input=el('input','',label);
+    input.type='file';input.required=false;
+    input.accept='.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
+    const hint=el('small','PDF, JPG, PNG or WebP • Maximum 10 MB. Leave empty if no receipt.',label);
+    const submit=f.querySelector('button[type="submit"]');
+    if(submit)f.insertBefore(label,submit);
+    if(row?.receipt_path){
+        el('small','Current attachment retained unless a new file is selected.',label);
+        btn('View current receipt',()=>financeReceiptView(row.receipt_path,label),label);
+    }
+    const types={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+    function validate(){
+        const file=input.files[0];let error='';
+        if(file){
+            const ext=file.name.split('.').pop().toLowerCase(),type=types[ext];
+            if(!type||(file.type&&file.type!==type))error='Choose a PDF, JPG, PNG or WebP file.';
+            else if(file.size<=0||file.size>10*1024*1024)error='Attachment must be non-empty and no larger than 10 MB.';
+        }
+        input.setCustomValidity(error);
+        hint.textContent=error||'PDF, JPG, PNG or WebP • Maximum 10 MB. Leave empty if no receipt.';
+        return error;
+    }
+    input.addEventListener('change',validate);input.addEventListener('blur',validate);
+    let uploadedFile=null,uploadedPath=null;
+    return async()=>{
+        const error=validate();if(error)throw Error(error);
+        const file=input.files[0];if(!file)return row?.receipt_path||null;
+        if(file===uploadedFile&&uploadedPath)return uploadedPath;
+        const u=await checked(db.auth.getUser());if(!u.user)throw Error('Please sign in again.');
+        const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-120);
+        const target=u.user.id+'/'+crypto.randomUUID()+'-'+name;
+        await checked(db.storage.from('cs-receipts').upload(target,file,{upsert:false,contentType:types[file.name.split('.').pop().toLowerCase()]}));
+        uploadedFile=file;uploadedPath=target;return target;
+    };
+}
+
 async function pendingIncome97(host,manage=false,details=false,eventId=null,onReceipt=null,showAdd=true,showHistory=true){
  const section=el('section','',host);const money=n=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(Number(n));el('h2','Pending Income',section);el('p','Expected funds only • Not included in the main account until received.',section);const controls=el('div','',section),content=el('div','',section);let generation=0;
  async function refresh(){const v=++generation;const summary=await checked(db.rpc('cs_pending_income_summary97'));if(v!==generation)return;content.replaceChildren();if(!summary){el('p','Pending income unavailable.',content);return}const grid=el('div','',content);grid.className='quick-access-grid';for(const [name,value] of [['Total Pending Income',money(summary.total)],['Awaiting Payment',String(summary.count)],['Overdue Payments',String(summary.overdue)]]){const c=el('article','',grid);el('h3',name,c);el('h2',value,c)}if(!details)return;
- const rows=[];for(let offset=0;;offset+=500){let query=db.from('transactions').select('id,title,amount,due_on,event_id,pending_since,created_at').eq('kind','income').eq('status','pending');if(eventId)query=query.eq('event_id',eventId);const page=await checked(query.order('created_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}if(v!==generation)return;if(eventId)el('p','This event pending total: '+money(rows.reduce((n,r)=>n+Number(r.amount),0)),content);const editor=el('div','',content);
- async function edit(row=null){editor.replaceChildren();await recordForm(editor,[textf('title',true),num('amount'),date('due_on'),fk('event_id','events')],row,async values=>{if(!values.title.trim()||!Number.isFinite(Number(values.amount))||Number(values.amount)<=0)throw Error('Enter an income source and positive amount.');if(row)await checked(db.from('transactions').update(values).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());else await checked(db.from('transactions').insert({...values,...(eventId?{event_id:eventId}:{}),kind:'income',status:'pending',major_expense:false}));await refresh();status('Pending income saved. No change to actual balance.')})}
- if(manage&&showAdd)btn('+ Add pending income',()=>edit(),content);if(!rows.length)el('p','No outstanding income.',content);for(const row of rows){const c=el('article','',content);el('h3',row.title,c);el('p',money(row.amount)+' • Due: '+(row.due_on||'Not specified'),c);if(manage){btn('Edit',()=>edit(row),c);btn('Mark as received',async()=>{if(!confirm('Confirm full payment of '+money(row.amount)+'? This will add it to the main society account.'))return;await checked(db.from('transactions').update({status:'approved'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());if(onReceipt){await onReceipt();return}await refresh();status('Income received. Main account updated.');const balance=await checked(db.from('finance_settings').select('approved_balance').eq('id',1).single());status('Income received. Current society balance: '+money(balance.approved_balance));},c);btn('Cancel pending income',async()=>{if(!confirm('Cancel this expected payment? No actual balance will change.'))return;await checked(db.from('transactions').update({status:'rejected'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());await refresh()},c)}}}
+ const rows=[];for(let offset=0;;offset+=500){let query=db.from('transactions').select('id,title,amount,due_on,event_id,pending_since,created_at,receipt_path').eq('kind','income').eq('status','pending');if(eventId)query=query.eq('event_id',eventId);const page=await checked(query.order('created_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}if(v!==generation)return;if(eventId)el('p','This event pending total: '+money(rows.reduce((n,r)=>n+Number(r.amount),0)),content);const editor=el('div','',content);
+ async function edit(row=null){editor.replaceChildren();let attachment;const f=await recordForm(editor,[textf('title',true),num('amount'),date('due_on'),fk('event_id','events')],row,async values=>{if(!values.title.trim()||!Number.isFinite(Number(values.amount))||Number(values.amount)<=0)throw Error('Enter an income source and positive amount.');values.receipt_path=await attachment();if(row)await checked(db.from('transactions').update(values).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());else await checked(db.from('transactions').insert({...values,...(eventId?{event_id:eventId}:{}),kind:'income',status:'pending',major_expense:false}));await refresh();status('Pending income saved. No change to actual balance.')});attachment=financeReceiptControl(f,row)}
+ if(manage&&showAdd)btn('+ Add pending income',()=>edit(),content);if(!rows.length)el('p','No outstanding income.',content);for(const row of rows){const c=el('article','',content);el('h3',row.title,c);el('p',money(row.amount)+' • Due: '+(row.due_on||'Not specified'),c);if(row.receipt_path)btn('View receipt',()=>financeReceiptView(row.receipt_path,c),c);if(manage){btn('Edit',()=>edit(row),c);btn('Mark as received',async()=>{if(!confirm('Confirm full payment of '+money(row.amount)+'? This will add it to the main society account.'))return;await checked(db.from('transactions').update({status:'approved'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());if(onReceipt){await onReceipt();return}await refresh();status('Income received. Main account updated.');const balance=await checked(db.from('finance_settings').select('approved_balance').eq('id',1).single());status('Income received. Current society balance: '+money(balance.approved_balance));},c);btn('Cancel pending income',async()=>{if(!confirm('Cancel this expected payment? No actual balance will change.'))return;await checked(db.from('transactions').update({status:'rejected'}).eq('id',row.id).eq('kind','income').eq('status','pending').select('id').single());await refresh()},c)}}}
  btn('Refresh pending income',refresh,controls);await refresh();
  if(details&&showHistory){const history=el('section','',section);el('h3','Received Payment History',history);const list=el('div','',history);async function loadHistory(){list.replaceChildren();let q=db.from('transactions').select('title,amount,received_at,pending_since,due_on,event_id').eq('kind','income').eq('status','approved').not('received_at','is',null);if(eventId)q=q.eq('event_id',eventId);const rows=[];for(let offset=0;;offset+=500){const page=await checked(q.order('received_at',{ascending:false}).order('id').range(offset,offset+499));rows.push(...page);if(page.length<500)break}for(const row of rows){const c=el('article','',list);el('h3',row.title,c);el('p',money(row.amount)+' • Received '+new Date(row.received_at).toLocaleString('en-GB',{timeZone:'Asia/Colombo'}),c)}if(!rows.length)el('p','No received pending payments yet.',list);btn('Download received payments CSV',()=>downloadCSV('received-payments',rows),list)}btn('Refresh history',loadHistory,history);await loadHistory()}
 
@@ -833,43 +879,51 @@ if(finance){
             el('h2',money(value),card);
         }
 
-        async function entry(kind){
-
+        async function entry(kind,row=null){
+            const accountOptions=row?await checked(db.from('events').select('id,title').order('title')):[];
             root.replaceChildren();
-
             el('h2',eventName);
-            el('h3',kind==='income'?'Add Income':'Add Expense');
-
+            el('h3',(row?'Edit ':'Add ')+(kind==='income'?'Income':'Expense'));
             btn('Back',()=>ledger(eventId,eventName));
 
+            let attachment,accountSelect;
             const f=form([
-                ['title',kind==='income'
-                    ?'Income Source'
-                    :'Expense Description'],
+                ['title',kind==='income'?'Income Source':'Expense Description'],
                 ['amount','Amount (LKR)','number']
-            ],'Save Record',async v=>{
-
+            ],row?'Save Changes':'Save Record',async v=>{
                 const amount=Number(v.amount);
-
                 if(!v.title.trim()||!Number.isFinite(amount)||amount<=0)
                     throw Error('Enter valid details and amount.');
-
-                await checked(db.from('transactions').insert({
-                    title:v.title.trim(),
-                    amount,
-                    kind,
-                    event_id:eventId,
-                    status:'approved',
-                    major_expense:false
-                }));
-
+                const values={title:v.title.trim(),amount,
+                    event_id:row?(accountSelect.value||null):eventId,
+                    receipt_path:await attachment()};
+                if(row){
+                    await checked(db.from('transactions').update(values)
+                        .eq('id',row.id).eq('kind',kind).eq('status',row.status).select('id').single());
+                }else{
+                    await checked(db.from('transactions').insert({
+                        ...values,kind,status:'approved',major_expense:false
+                    }).select('id').single());
+                }
                 await ledger(eventId,eventName);
-                status('Record saved.');
+                status(row?'Changes saved. Balances recalculated.':'Record saved.');
             });
 
             const amount=f.querySelector('[name="amount"]');
-            amount.min='0.01';
-            amount.step='0.01';
+            amount.min='0.01';amount.step='0.01';
+            if(row){
+                f.querySelector('[name="title"]').value=row.title;
+                amount.value=row.amount;
+                const label=el('label','Financial account',f);
+                accountSelect=el('select','',label);
+                el('option','Main Society Account',accountSelect).value='';
+                for(const account of accountOptions)el('option',account.title,accountSelect).value=account.id;
+                if(row.event_id&&!accountOptions.some(a=>a.id===row.event_id))
+                    el('option','Current event account',accountSelect).value=row.event_id;
+                accountSelect.value=row.event_id||'';
+                f.insertBefore(label,f.querySelector('button[type="submit"]'));
+            }
+            attachment=financeReceiptControl(f,row);
         }
 
         btn('Add Income',()=>entry('income'));
@@ -879,16 +933,17 @@ if(finance){
             el('h3','Add Pending Income');
             el('p','Expected payment only. The actual balance changes when marked as received.');
             btn('Back',()=>ledger(eventId,eventName));
-            const f=form([['title','Income Source'],['amount','Amount (LKR)','number'],['due_on','Payment Due Date','date']],'Save Pending Income',async v=>{
+            let attachment;const f=form([['title','Income Source'],['amount','Amount (LKR)','number'],['due_on','Payment Due Date','date']],'Save Pending Income',async v=>{
                 const amount=Number(v.amount);
                 if(!v.title.trim()||!Number.isFinite(amount)||amount<=0)throw Error('Enter valid details and amount.');
-                await checked(db.from('transactions').insert({title:v.title.trim(),amount,kind:'income',event_id:eventId,status:'pending',major_expense:false,due_on:v.due_on||null}));
+                await checked(db.from('transactions').insert({title:v.title.trim(),amount,kind:'income',event_id:eventId,status:'pending',major_expense:false,due_on:v.due_on||null,receipt_path:await attachment()}));
                 await ledger(eventId,eventName);
                 status('Pending income saved. Actual balance unchanged.');
             });
             f.querySelector('[name="amount"]').min='0.01';
             f.querySelector('[name="amount"]').step='0.01';
             f.querySelector('[name="due_on"]').required=false;
+            attachment=financeReceiptControl(f);
         });
         btn('Add Expense',()=>entry('expense'));
 
@@ -937,6 +992,8 @@ if(finance){
                 el('h3',r.title,card);
                 el('p',money(r.amount),card);
                 el('small',new Date(r.received_at||r.created_at).toLocaleString('en-LK',{timeZone:'Asia/Colombo'}),card);
+                if(r.receipt_path)btn('View receipt',()=>financeReceiptView(r.receipt_path,card),card);
+                btn('Edit '+(r.kind==='income'?'Income':'Expense'),()=>entry(r.kind,r),card);
             }
         }
         selector.onchange=()=>drawRecords().catch(e=>status(e.message));
@@ -955,53 +1012,60 @@ if(finance){
     }
 
     async function eventAccounts(){
-
         root.replaceChildren();
         el('h2','Event Accounts');
+        const dateSL=value=>new Date(Date.parse(value)+19800000).toISOString().slice(0,10);
 
-        btn('Add Event',async()=>{
-
+        async function eventEditor(event=null){
             root.replaceChildren();
-            el('h2','Create Event Account');
-
+            el('h2',event?'Edit Event Account':'Create Event Account');
             btn('Back',eventAccounts);
-
-            form([
+            const f=form([
                 ['title','Event Name'],
                 ['event_date','Event Date','date']
-            ],'Create Event',async v=>{
-
-                if(!v.title.trim())
-                    throw Error('Event name required.');
-
-                await checked(db.from('events').insert({
-                    title:v.title.trim(),
-                    starts_at:new Date(v.event_date+'T00:00:00').toISOString(),
-                    category:'Other',
-                    published:false
-                }));
-
-                await eventAccounts();
+            ],event?'Save Changes':'Create Event',async v=>{
+                if(!v.title.trim()||!v.event_date)throw Error('Event name and date are required.');
+                const starts=event&&v.event_date===dateSL(event.starts_at)
+                    ?event.starts_at:new Date(v.event_date+'T00:00:00+05:30').toISOString();
+                if(event){
+                    await checked(db.from('events').update({title:v.title.trim(),starts_at:starts})
+                        .eq('id',event.id).eq('category','Financial Activity').eq('published',false).select('id').single());
+                }else{
+                    await checked(db.from('events').insert({
+                        title:v.title.trim(),starts_at:starts,category:'Financial Activity',published:false
+                    }).select('id').single());
+                }
+                await eventAccounts();status(event?'Event account updated.':'Event account created.');
             });
-        });
+            if(event){
+                f.querySelector('[name="title"]').value=event.title;
+                f.querySelector('[name="event_date"]').value=dateSL(event.starts_at);
+            }
+        }
 
+        btn('Add Event',()=>eventEditor());
         const events=await checked(db.from('events')
-            .select('id,title,starts_at')
+            .select('id,title,starts_at,category,published')
             .order('starts_at',{ascending:false}));
 
         for(const event of events){
-
             const card=el('article','');
             el('h3',event.title,card);
-            el('p',new Date(event.starts_at)
-                .toLocaleDateString(),card);
-
-            btn('Open Event Account',
-                ()=>ledger(event.id,event.title),card);
+            el('p',new Date(event.starts_at).toLocaleDateString('en-LK',{timeZone:'Asia/Colombo'}),card);
+            btn('Open Event Account',()=>ledger(event.id,event.title),card);
+            if(!event.published&&event.category==='Financial Activity'){
+                btn('Edit Event',()=>eventEditor(event),card);
+                btn('Delete Event',async()=>{
+                    const linked=await checked(db.from('transactions').select('id').eq('event_id',event.id).limit(1));
+                    if(linked.length)throw Error('This event has financial records. Reassign its transactions to another account using Edit Income / Edit Expense before deleting it.');
+                    if(!confirm('Delete '+event.title+'? Existing financial records will not be deleted.'))return;
+                    await checked(db.from('events').delete().eq('id',event.id)
+                        .eq('category','Financial Activity').eq('published',false).select('id').single());
+                    await eventAccounts();status('Event account deleted.');
+                },card);
+            }
         }
-
-        if(!events.length)
-            el('p','Create your first event account.');
+        if(!events.length)el('p','Create your first event account.');
     }
 
     if(!overrides('transactions'))add('Main Society Account',
