@@ -27,7 +27,7 @@
         "Assistant Secretary",
         "Treasurer",
         "Assistant Treasurer",
-        "Marketing Head",
+        "Head of Marketing",
         "Social Media Manager",
         "Designer",
         "Head of Event Coordination",
