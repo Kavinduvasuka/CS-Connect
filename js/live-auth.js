@@ -892,7 +892,7 @@ if(finance||admin){
         }
 
         async function entry(kind,row=null){
-            const accountOptions=row?await checked(db.from('events').select('id,title').order('title')):[];
+            const accountOptions=row?await checked(db.from('events').select('id,title').eq('category','Financial Activity').eq('published',false).order('title')):[];
             root.replaceChildren();
             el('h2',eventName);
             el('h3',(row?'Edit ':'Add ')+(kind==='income'?'Income':'Expense'));
@@ -1058,6 +1058,7 @@ if(finance||admin){
         btn('Add Event',()=>eventEditor());
         const events=await checked(db.from('events')
             .select('id,title,starts_at,category,published')
+            .eq('category','Financial Activity').eq('published',false)
             .order('starts_at',{ascending:false}));
 
         for(const event of events){
@@ -1104,6 +1105,7 @@ if(finance||admin){
         const events=await checked(
             db.from('events')
             .select('id,title')
+            .eq('category','Financial Budget').eq('published',false)
             .order('title')
         );
 
@@ -1134,9 +1136,9 @@ if(finance||admin){
                 db.from('events').insert({
                     title:v.title.trim(),
                     starts_at:new Date(
-                        v.event_date+'T00:00:00'
+                        v.event_date+'T00:00:00+05:30'
                     ).toISOString(),
-                    category:'Other',
+                    category:'Financial Budget',
                     published:false
                 }).select('id,title').single()
             );
@@ -1148,6 +1150,7 @@ if(finance||admin){
     const events=await checked(
         db.from('events')
         .select('id,title,starts_at')
+        .eq('category','Financial Budget').eq('published',false)
         .order('starts_at',{ascending:false})
     );
 
