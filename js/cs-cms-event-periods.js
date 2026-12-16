@@ -1,4 +1,4 @@
-import {db} from './public-editor-v63.js?v=boardguard94';
+import {db} from './public-editor-v63.js?v=session115';
 const prefix='public-past-events-';
 const $=id=>document.getElementById(id);
 const node=(tag,text,parent,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
