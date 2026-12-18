@@ -53,3 +53,53 @@ body.portal-page.cs-v53 #live-root button:not(.cs-password-eye){border-radius:9p
 @media(max-width:768px){body.portal-page.cs-v53::before{opacity:.42}body.portal-page.cs-v53 #portalContent{padding:12px!important}body.portal-page.cs-v53 #live-root .quick-access-grid{gap:10px!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))!important}}
 @media(prefers-reduced-motion:reduce){body.portal-page.cs-v53::before{animation:none!important}}
 @media print{body.portal-page.cs-v53::before{display:none!important}}
+
+
+/* CS Connect Artwork Workspace: keep its task tabs visible on mobile.
+   The public-site mobile nav rule hides every <nav>; scope this workspace nav explicitly. */
+#live-root .cs-artwork-inline > #tabs{
+  display:flex!important;
+  position:static!important;
+  inset:auto!important;
+  flex-direction:row!important;
+  align-items:center;
+  flex-wrap:wrap!important;
+  gap:8px!important;
+  width:100%;
+  margin:0 0 16px!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  z-index:auto!important;
+}
+#live-root .cs-artwork-inline > #tabs > button{
+  display:inline-flex!important;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  margin:0!important;
+  padding:10px 15px!important;
+  border:1px solid #385674!important;
+  border-radius:10px!important;
+  background:#172b42!important;
+  color:#eaf3ff!important;
+  white-space:nowrap;
+}
+#live-root .cs-artwork-inline > #tabs > button:hover,
+#live-root .cs-artwork-inline > #tabs > button:focus-visible{
+  background:#21466d!important;
+  border-color:#78baff!important;
+}
+@media(max-width:768px){
+  #live-root .cs-artwork-inline > #tabs{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    overflow:visible!important;
+  }
+  #live-root .cs-artwork-inline > #tabs > button{
+    flex:1 1 auto;
+    min-width:110px;
+  }
+}
