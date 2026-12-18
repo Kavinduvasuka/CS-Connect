@@ -81,8 +81,41 @@ if(role==='social-media'&&a.status==='forwarded'){
 
 const h=e('details',null,c);e('summary','Submission and approval history',h);for(const row of a.history||[]){e('p',`${nice(row.actor_role||'reviewer')} · ${nice(row.status)}${row.lecturer_status?' / Lecturer: '+nice(row.lecturer_status):''} · ${new Date(row.at).toLocaleString()}\n${row.comments||''}`,h);if(role!=='faculty-reviewer'&&(role!=='social-media'||['forwarded','published'].includes(a.status)))for(const path of row.files||[])fileRow(h,'cs-artwork72',path)}}
 async function assets(){e('h2','Brand asset library',root);if(role==='super_admin'){const f=e('form',null,root);f.onsubmit=x=>x.preventDefault();const n=field(f,'Asset name'),cat=select(f,'Category',['Society logos','ICBT logos','University logos','Templates','Guidelines','Other'].map(x=>[x,x])),pick=file(f,'Original file');btn(f,'Add to library',async()=>{const name=valid(n);if(!pick.files[0])throw Error('Select a file.');const path=await upload('cs-brand72','library',pick.files[0]);await checked(db.from('cs_brand72').insert({name,category:cat.value,path}).select('id').single());await refresh();tell('Asset added.')})}const rows=await checked(db.from('cs_brand72').select('*').order('name'));const search=field(root,'Search brand assets');const list=e('div',null,root);function render(){list.replaceChildren();for(const a of rows.filter(x=>(x.name+' '+x.category).toLowerCase().includes(search.value.toLowerCase()))){const c=e('article',null,list);e('h3',a.name,c);e('p',a.category,c);fileRow(c,'cs-brand72',a.path);if(role==='super_admin')btn(c,'Remove from library',async()=>{if(confirm('Remove this library entry?')){await checked(db.from('cs_brand72').delete().eq('id',a.id));await refresh()}})}}search.oninput=render;render()}
-async function init(){const {data,error}=await db.auth.getUser();if(error||!data.user)throw Error('Sign in through CS Connect first.');me=await checked(db.from('profiles').select('id,full_name,role,status').eq('id',data.user.id).single());role=me.role;const routes={'marketing':'../portals/marketing.html','designer':'../portals/designer.html','president':'../portals/leadership.html','vice-president':'../portals/leadership.html','social-media':'../portals/social-media.html','super_admin':'../admin/super-admin.html','faculty-reviewer':'../portals/lecturer.html'};if(me.status!=='active'||!routes[role])throw Error('You do not have access to this workspace.');$('identity').textContent=me.full_name+' · '+nice(role);const nav=$('tabs');const switcher=(t,l)=>btn(nav,l,async()=>{tab=t;await refresh()});switcher('tasks','Design Tasks');if(role==='marketing')switcher('new','New Task');if(['marketing','designer','super_admin'].includes(role)){switcher('assets','Brand library');}await refresh()}
+async function init(){const {data,error}=await db.auth.getUser();if(error||!data.user)throw Error('Sign in through CS Connect first.');me=await checked(db.from('profiles').select('id,full_name,role,status').eq('id',data.user.id).single());role=me.role;const routes={'marketing':'../portals/marketing.html','designer':'../portals/designer.html','president':'../portals/leadership.html','vice-president':'../portals/leadership.html','social-media':'../portals/social-media.html','super_admin':'../admin/super-admin.html','faculty-reviewer':'../portals/lecturer.html'};if(me.status!=='active'||!routes[role])throw Error('You do not have access to this workspace.');$('identity').textContent=me.full_name+' · '+nice(role);const nav=$('tabs');const switcher=(t,l)=>{
+ const b=btn(nav,l,async()=>{tab=t;await refresh()});
+ b.className='cs-artwork-tab';
+ b.style.setProperty('display','inline-flex','important');
+ b.style.setProperty('visibility','visible','important');
+ b.style.alignItems='center';
+ b.style.justifyContent='center';
+ b.style.flex='1 1 auto';
+ b.style.minWidth='110px';
+ b.style.minHeight='44px';
+ b.style.padding='10px 15px';
+ b.style.margin='0';
+ b.style.border='1px solid #385674';
+ b.style.borderRadius='10px';
+ b.style.background='#172b42';
+ b.style.color='#eaf3ff';
+ b.style.whiteSpace='nowrap';
+ return b;
+};switcher('tasks','Design Tasks');if(role==='marketing')switcher('new','New Task');if(['marketing','designer','super_admin'].includes(role)){switcher('assets','Brand library');}await refresh()}
 export async function mountArtwork(host,initial='tasks'){
- host.replaceChildren();const section=e('section',null,host);section.className='cs-artwork-inline';const identity=e('p','',section);identity.id='identity';const notice=e('p','Connectingâ€¦',section);notice.id='notice';const tabs=e('nav',null,section);tabs.id='tabs';root=e('section',null,section);root.id='workspace';tab=initial;await init();
+ host.replaceChildren();const section=e('section',null,host);section.className='cs-artwork-inline';const identity=e('p','',section);identity.id='identity';const notice=e('p','Connectingâ€¦',section);notice.id='notice';const tabs=e('nav',null,section);tabs.id='tabs';
+ tabs.style.setProperty('display','flex','important');
+ tabs.style.setProperty('visibility','visible','important');
+ tabs.style.setProperty('position','static','important');
+ tabs.style.flexDirection='row';
+ tabs.style.flexWrap='wrap';
+ tabs.style.alignItems='center';
+ tabs.style.gap='8px';
+ tabs.style.width='100%';
+ tabs.style.margin='0 0 16px';
+ tabs.style.padding='0';
+ tabs.style.background='transparent';
+ tabs.style.border='0';
+ tabs.style.boxShadow='none';
+ tabs.style.zIndex='auto';
+ root=e('section',null,section);root.id='workspace';tab=initial;await init();
 }
 
