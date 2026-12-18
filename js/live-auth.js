@@ -1,7 +1,7 @@
 import './cs-validation109.js';
 import { captchaToken } from './cs-turnstile.js?v=visible-challenge-20261216';
 import { showRegistrationSuccess } from './cs-modern-ui.js';
-import { mountArtwork } from './artwork72.js?v=lecturer103';
+import { mountArtwork } from './artwork72.js?v=mobiletabs104';
 import { addV51 } from './v51.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 // Tab-scoped authentication; discard legacy persistent sessions.
