@@ -150,11 +150,11 @@ async function login(){
   }catch(error){clearAuthPersistence115();throw error}
  });
  const keepLabel=document.createElement('label');
- keepLabel.style.cssText='display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:8px 2px;color:inherit;font-size:14px;line-height:1.4;cursor:pointer';
+ keepLabel.style.cssText='display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:max-content;max-width:100%;margin:4px 0 8px;padding:8px 2px;color:inherit;font-size:14px;line-height:1.4;cursor:pointer;text-align:left';
  const keepInput=document.createElement('input');
  keepInput.type='checkbox';keepInput.name='remember_me';keepInput.value='yes';keepInput.checked=rememberSession115;
- keepInput.style.cssText='width:18px;height:18px;min-width:18px;margin:0;accent-color:#55c8ff;cursor:pointer';
- const keepText=document.createElement('span');keepText.textContent='Keep me signed in for 15 days';
+ keepInput.style.cssText='display:block!important;flex:0 0 18px!important;width:18px;height:18px;min-width:18px;margin:0;accent-color:#55c8ff;cursor:pointer'
+ const keepText=document.createElement('span');keepText.textContent='Keep me signed in for 15 days';keepText.style.cssText='display:inline-block!important;flex:1 1 auto;white-space:nowrap;text-align:left';
  keepLabel.append(keepInput,keepText);
  loginForm.insertBefore(keepLabel,loginForm.querySelector('button[type="submit"]'));
  const a=el('a','Register as a general member');a.href='register/';
