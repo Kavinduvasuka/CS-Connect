@@ -4,30 +4,85 @@ import { showRegistrationSuccess } from './cs-modern-ui.js';
 import { mountArtwork } from './artwork72.js?v=mobiletabs104';
 import { addV51 } from './v51.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
-// Tab-scoped authentication; discard legacy persistent sessions.
-for(const k of ['cs-live-auth-v1','cs-live-auth-v1-code-verifier','cs-live-auth-v1-user']){try{localStorage.removeItem(k)}catch(_){}}
-const db=createClient(CSConfig.url,CSConfig.key,{auth:{storageKey:'cs-live-auth-v1',storage:sessionStorage}});
+// Remember-me authentication: sessionStorage by default, localStorage for an explicit 15-day choice.
+const AUTH_STORAGE_KEY115='cs-live-auth-v1';
+const AUTH_STORAGE_KEYS115=[AUTH_STORAGE_KEY115,AUTH_STORAGE_KEY115+'-code-verifier',AUTH_STORAGE_KEY115+'-user'];
+const REMEMBER_KEY115='cs-remember-device-v1';
+const REMEMBER_UNTIL115='cs-remember-until-v1';
+const REMEMBER_DURATION115=15*24*60*60*1000;
+let rememberSession115=false;
+try{
+ const expiry=Number(localStorage.getItem(REMEMBER_UNTIL115)||0);
+ rememberSession115=localStorage.getItem(REMEMBER_KEY115)==='1'&&expiry>Date.now();
+ if(!rememberSession115){
+  for(const k of AUTH_STORAGE_KEYS115)localStorage.removeItem(k);
+  localStorage.removeItem(REMEMBER_KEY115);
+  localStorage.removeItem(REMEMBER_UNTIL115);
+ }else{
+  for(const k of AUTH_STORAGE_KEYS115)sessionStorage.removeItem(k);
+ }
+}catch(_){rememberSession115=false}
+const authStorage115={
+ getItem(key){return (rememberSession115?localStorage:sessionStorage).getItem(key)},
+ setItem(key,value){(rememberSession115?localStorage:sessionStorage).setItem(key,value)},
+ removeItem(key){(rememberSession115?localStorage:sessionStorage).removeItem(key)}
+};
+const db=createClient(CSConfig.url,CSConfig.key,{auth:{storageKey:AUTH_STORAGE_KEY115,storage:authStorage115}});
 const IDLE113=15*60*1000,ACTIVITY113='cs-last-activity113';
 let idleSigningOut113=false;
-function touch113(){const now=Date.now(),last=Number(sessionStorage.getItem(ACTIVITY113)||0);if(last&&now-last>=IDLE113){void checkIdle113();return}if(now-last>1000)sessionStorage.setItem(ACTIVITY113,String(now))}
+function clearAuthPersistence115(){
+ rememberSession115=false;
+ for(const k of AUTH_STORAGE_KEYS115){try{localStorage.removeItem(k)}catch(_){}try{sessionStorage.removeItem(k)}catch(_){}}
+ try{localStorage.removeItem(REMEMBER_KEY115);localStorage.removeItem(REMEMBER_UNTIL115)}catch(_){}
+ sessionStorage.removeItem(ACTIVITY113);
+}
+function setAuthPersistence115(remember){
+ rememberSession115=Boolean(remember);
+ for(const k of AUTH_STORAGE_KEYS115){try{localStorage.removeItem(k)}catch(_){}try{sessionStorage.removeItem(k)}catch(_){}}
+ sessionStorage.removeItem(ACTIVITY113);
+ if(rememberSession115){
+  localStorage.setItem(REMEMBER_KEY115,'1');
+  localStorage.setItem(REMEMBER_UNTIL115,String(Date.now()+REMEMBER_DURATION115));
+ }else{
+  localStorage.removeItem(REMEMBER_KEY115);
+  localStorage.removeItem(REMEMBER_UNTIL115);
+ }
+}
+function touch113(){if(rememberSession115)return;const now=Date.now(),last=Number(sessionStorage.getItem(ACTIVITY113)||0);if(last&&now-last>=IDLE113){void checkIdle113();return}if(now-last>1000)sessionStorage.setItem(ACTIVITY113,String(now))}
 async function checkIdle113(){
- if(idleSigningOut113)return;
+ if(idleSigningOut113||rememberSession115)return;
  const last=Number(sessionStorage.getItem(ACTIVITY113)||0);
  if(!last||Date.now()-last<IDLE113)return;
  idleSigningOut113=true;
  try{await db.auth.signOut({scope:'local'})}catch(_){}finally{
-  for(const k of ['cs-live-auth-v1','cs-live-auth-v1-code-verifier','cs-live-auth-v1-user',ACTIVITY113])sessionStorage.removeItem(k);
+  clearAuthPersistence115();
   go('login.html?idle=1');
  }
 }
+async function checkRememberExpiry115(){
+ if(!rememberSession115||idleSigningOut113)return false;
+ const expiry=Number(localStorage.getItem(REMEMBER_UNTIL115)||0);
+ if(expiry>Date.now())return false;
+ idleSigningOut113=true;
+ try{await db.auth.signOut({scope:'local'})}catch(_){}finally{
+  clearAuthPersistence115();
+  go('login.html?expired=1');
+ }
+ return true;
+}
+async function checkSessionLimits115(){
+ if(rememberSession115)return checkRememberExpiry115();
+ await checkIdle113();
+ return idleSigningOut113;
+}
 db.auth.onAuthStateChange((event,session)=>{
- if(event==='SIGNED_OUT')sessionStorage.removeItem(ACTIVITY113);
- else if(session&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')&&!sessionStorage.getItem(ACTIVITY113))sessionStorage.setItem(ACTIVITY113,String(Date.now()));
+ if(event==='SIGNED_OUT')clearAuthPersistence115();
+ else if(!rememberSession115&&session&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')&&!sessionStorage.getItem(ACTIVITY113))sessionStorage.setItem(ACTIVITY113,String(Date.now()));
 });
-for(const name of ['pointerdown','keydown','touchstart','scroll'])window.addEventListener(name,()=>{if(sessionStorage.getItem('cs-live-auth-v1'))touch113()},{passive:true});
-setInterval(()=>{if(sessionStorage.getItem('cs-live-auth-v1'))void checkIdle113()},1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sessionStorage.getItem('cs-live-auth-v1'))void checkIdle113()});
-window.addEventListener('pageshow',()=>{if(sessionStorage.getItem('cs-live-auth-v1'))void checkIdle113()});
+for(const name of ['pointerdown','keydown','touchstart','scroll'])window.addEventListener(name,()=>{if(!rememberSession115&&authStorage115.getItem(AUTH_STORAGE_KEY115))touch113()},{passive:true});
+setInterval(()=>{if(rememberSession115)void checkRememberExpiry115();else if(authStorage115.getItem(AUTH_STORAGE_KEY115))void checkIdle113()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&authStorage115.getItem(AUTH_STORAGE_KEY115))void checkSessionLimits115()});
+window.addEventListener('pageshow',()=>{if(authStorage115.getItem(AUTH_STORAGE_KEY115))void checkSessionLimits115()});
 const root=document.querySelector('#live-root');
 const TEMP_ADMIN112='custom_00000000000040008000000000000112';
 const roles={'super_admin':'admin/super-admin.html','president':'portals/leadership.html','vice-president':'portals/leadership.html','secretary':'portals/secretary.html','assistant-secretary':'portals/secretary.html','treasurer':'portals/finance.html','assistant-treasurer':'portals/finance.html','marketing':'portals/marketing.html','social-media':'portals/social-media.html','designer':'portals/designer.html','event-head':'portals/event-management.html','public_page_controller':'admin/public-content.html','faculty-reviewer':'portals/lecturer.html','member':'portals/member.html'};
@@ -79,7 +134,31 @@ function csLoadingEnd(){
 }
 async function csWithLoading(message,fn){csLoadingStart(message);try{return await fn()}finally{csLoadingEnd()}}
 
-async function login(){el('h1','Sign in');if(new URLSearchParams(location.search).get('idle')==='1')el('p','Your session ended after 15 minutes of inactivity. Please sign in again.');form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{const token=await captchaToken();await csWithLoading('Signing in securely…',async()=>{await checked(db.auth.signInWithPassword({...v,options:{captchaToken:token}}));await route()})});const a=el('a','Register as a general member');a.href='register/';}
+async function login(){
+ el('h1','Sign in');
+ const params=new URLSearchParams(location.search);
+ if(params.get('idle')==='1')el('p','Your session ended after 15 minutes of inactivity. Please sign in again.');
+ else if(params.get('expired')==='1')el('p','Your 15-day sign-in period has ended. Please sign in again.');
+ const loginForm=form([['email','Email','email'],['password','Password','password']],'Sign in',async v=>{
+  const token=await captchaToken();
+  setAuthPersistence115(loginForm.querySelector('[name="remember_me"]').checked);
+  try{
+   await csWithLoading('Signing in securely…',async()=>{
+    await checked(db.auth.signInWithPassword({email:v.email,password:v.password,options:{captchaToken:token}}));
+    await route();
+   });
+  }catch(error){clearAuthPersistence115();throw error}
+ });
+ const keepLabel=document.createElement('label');
+ keepLabel.style.cssText='display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:8px 2px;color:inherit;font-size:14px;line-height:1.4;cursor:pointer';
+ const keepInput=document.createElement('input');
+ keepInput.type='checkbox';keepInput.name='remember_me';keepInput.value='yes';keepInput.checked=rememberSession115;
+ keepInput.style.cssText='width:18px;height:18px;min-width:18px;margin:0;accent-color:#55c8ff;cursor:pointer';
+ const keepText=document.createElement('span');keepText.textContent='Keep me signed in for 15 days';
+ keepLabel.append(keepInput,keepText);
+ loginForm.insertBefore(keepLabel,loginForm.querySelector('button[type="submit"]'));
+ const a=el('a','Register as a general member');a.href='register/';
+}
 async function route(){if(!await passwordGate())return;const p=await profile();if(!p){status('Sign in first.');return}if(p.status!=='active'){status('Account status: '+p.status+'. Contact the Secretary.');await db.auth.signOut();return}await loadDynamicRoles();if(!roles[p.role]||!roleActive85(p.role))throw Error('No active assigned portal');go(roles[p.role])}
 function registration(){el('h1','Request membership');form([['full_name','Full name'],['university_id','University ID'],['email','Email','email'],['password','Password (at least 8 characters)','password']],'Register',async v=>{if(!v.full_name.trim()||!v.university_id.trim())throw Error('Enter a name and University ID');const websiteSettings=await checked(db.from('cs_website_settings114').select('base_url').eq('id',1).single());const signup=await checked(db.auth.signUp({email:v.email,password:v.password,options:{captchaToken:await captchaToken(),data:{full_name:v.full_name.trim(),university_id:v.university_id.trim()},emailRedirectTo:new URL('login/',websiteSettings.base_url).href}}));let receipt='';if(signup.session){try{const x=await adminInvoke56({body:{action:'registration_received'}});receipt=x.registration_email==='sent'?'Registration received email sent.':x.registration_email==='already_requested'?'Registration email already requested.':'Registration saved. Email delivery not confirmed.';}catch(e){receipt='Registration saved. Email delivery not confirmed.';}}else receipt='Registration saved. Check your email if confirmation is required.';await db.auth.signOut({scope:'local'});showRegistrationSuccess(root);if(receipt)el('p',receipt,root);});}
 function panel(title){const s=el('section','');el('h2',title,s);return s}
@@ -1522,7 +1601,7 @@ document.querySelectorAll('#portalNavigation .portal-nav')
  await open(items[0]);
 }
 async function upload80(bucket,label){el('h2',label);const i=el('input','');i.type='file';const out=el('input','');out.readOnly=true;btn('Upload',async()=>{const f=i.files[0];if(!f||f.size>10*1024*1024)throw Error('Select a file under 10 MB');const u=await checked(db.auth.getUser());const path=u.user.id+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');await checked(db.storage.from(bucket).upload(path,f));out.value=path;status('Uploaded. Copy the path into the related record.')});btn('Copy file path',()=>navigator.clipboard.writeText(out.value));}
-(async()=>{csLoadingStart('Loading CS-CONNECT…');try{if(sessionStorage.getItem('cs-live-auth-v1')){await checkIdle113();if(idleSigningOut113)return;}if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active'){await loadDynamicRoles();if(roles[p.role]&&roleActive85(p.role))go(roles[p.role]);}}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}finally{csLoadingEnd()}})();
+(async()=>{csLoadingStart('Loading CS-CONNECT…');try{if(authStorage115.getItem(AUTH_STORAGE_KEY115)){await checkSessionLimits115();if(idleSigningOut113)return;}if(!await passwordGate())return;if(mode==='login'){login();const p=await profile();if(p?.status==='active'){await loadDynamicRoles();if(roles[p.role]&&roleActive85(p.role))go(roles[p.role]);}}else if(mode==='register')registration();else if(document.body.classList.contains('cs-v53'))await dashboard53();else await dashboard()}catch(e){status(e.message)}finally{csLoadingEnd()}})();
 
 
 
