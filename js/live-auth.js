@@ -1,7 +1,7 @@
 import './cs-validation109.js';
 import { captchaToken } from './cs-turnstile.js?v=visible-challenge-20261216';
 import { showRegistrationSuccess } from './cs-modern-ui.js';
-import { mountArtwork } from './artwork72.js?v=assigned-by-name-20261231';
+import { mountArtwork } from './artwork72.js?v=assigned-designer-name-20261231';
 import { addV51 } from './v51.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 // Remember-me authentication: sessionStorage by default, localStorage for an explicit 15-day choice.
